@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a0a0a">
+<title>Calitoy Command</title>
+<style>
+  :root{ --bg:#0a0a0a; --panel:#141414; --panel2:#0f0f0f; --line:#262626; --ink:#f4f6f2;
+         --mut:#8b8f8a; --gold:#c99a4b; --blue:hsl(220 100% 55%); --orange:hsl(22 100% 55%);
+         --ok:#5bd68a; --warn:#e8c26b; --err:#ff6b6b; --inert:#6b6f6a; }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{background:var(--bg);color:var(--ink);
+       font:15px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+       padding:0 0 env(safe-area-inset-bottom)}
+  header{position:sticky;top:0;z-index:5;background:rgba(10,10,10,.92);
+         backdrop-filter:blur(8px);border-bottom:1px solid var(--line);
+         padding:12px 16px calc(12px + env(safe-area-inset-top));display:flex;
+         align-items:center;justify-content:space-between}
+  .brand{font-size:15px;letter-spacing:.06em}
+  .brand .gold{color:var(--gold)}
+  .who{color:var(--mut);font-size:11px}
+  .who a{color:var(--mut)}
+  main{max-width:640px;margin:0 auto;padding:16px}
+  h2{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--mut);
+     margin:22px 2px 10px}
+  textarea{width:100%;min-height:96px;background:var(--panel2);border:1px solid var(--line);
+           color:var(--ink);border-radius:12px;padding:13px 14px;font:inherit;resize:vertical}
+  input.title{width:100%;background:var(--panel2);border:1px solid var(--line);color:var(--ink);
+              border-radius:10px;padding:11px 13px;font:inherit;margin-bottom:10px}
+  textarea:focus,input:focus{outline:none;border-color:var(--gold)}
+  .targets{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:4px 0 2px}
+  .tgt{display:flex;align-items:center;gap:9px;background:var(--panel);border:1px solid var(--line);
+       border-radius:11px;padding:11px 12px;cursor:pointer;user-select:none}
+  .tgt.on{border-color:var(--gold);background:#1a160d}
+  .tgt .dot{width:9px;height:9px;border-radius:50%;background:#3a3a3a;flex:0 0 auto}
+  .tgt.on .dot{background:var(--gold)}
+  .tgt span{font-size:13px}
+  .row{display:flex;gap:8px;align-items:center;margin-top:12px}
+  .mini{background:transparent;border:1px solid var(--line);color:var(--mut);border-radius:9px;
+        padding:8px 11px;font:inherit;font-size:12px;cursor:pointer}
+  button.send{flex:1;background:var(--gold);color:#140d00;border:0;border-radius:11px;
+              padding:14px;font:inherit;font-weight:700;letter-spacing:.04em;cursor:pointer}
+  button.send:disabled{opacity:.5}
+  .board .item{background:var(--panel);border:1px solid var(--line);border-radius:12px;
+               padding:12px 13px;margin-bottom:10px}
+  .board .ts{color:var(--mut);font-size:11px}
+  .board .pr{margin:6px 0 8px;white-space:pre-wrap;word-break:break-word}
+  .res{display:flex;flex-wrap:wrap;gap:6px}
+  .chip{font-size:11px;border:1px solid var(--line);border-radius:999px;padding:3px 9px;color:var(--mut)}
+  .chip b{color:var(--ink);font-weight:600}
+  .s-ok{color:var(--ok)} .s-queued{color:var(--blue)} .s-inert{color:var(--inert)}
+  .s-warn{color:var(--warn)} .s-error{color:var(--err)}
+  .empty{color:var(--mut);font-size:13px;padding:8px 2px}
+  .note{color:var(--mut);font-size:11px;margin-top:6px}
+  .flash{font-size:12px;margin-top:8px;min-height:16px}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">CALITOY <span class="gold">COMMAND</span></div>
+  <div class="who">{{ owner }} · <a href="/logout">sign out</a></div>
+</header>
+<main>
+  <h2>New command</h2>
+  <input class="title" id="title" placeholder="Title (optional)">
+  <textarea id="prompt" placeholder="Type a prompt or question — it routes to the machines you pick below and is saved to the running board so nothing is ever lost."></textarea>
+
+  <h2>Route to</h2>
+  <div class="targets" id="targets">
+    {% for t in targets %}
+    <div class="tgt on" data-key="{{ t.key }}"><span class="dot"></span><span>{{ t.label }}</span></div>
+    {% endfor %}
+  </div>
+  <div class="row">
+    <button class="mini" id="all">all</button>
+    <button class="mini" id="none">none</button>
+    <button class="send" id="send">Send &amp; log</button>
+  </div>
+  <div class="flash" id="flash"></div>
+
+  <h2>Running board</h2>
+  <div class="board" id="board"><div class="empty">Loading…</div></div>
+</main>
+
+<script>
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+$$('.tgt').forEach(t=>t.onclick=()=>t.classList.toggle('on'));
+$('#all').onclick=()=>$$('.tgt').forEach(t=>t.classList.add('on'));
+$('#none').onclick=()=>$$('.tgt').forEach(t=>t.classList.remove('on'));
+
+function sclass(s){return 's-'+(s||'').replace(/[^a-z]/g,'')}
+function esc(x){return (x||'').replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))}
+
+async function loadBoard(){
+  try{
+    const r=await fetch('/api/board'); const j=await r.json();
+    const el=$('#board'); const ents=j.entries||[];
+    if(!ents.length){el.innerHTML='<div class="empty">Nothing yet. Your first command will appear here.</div>';return;}
+    el.innerHTML=ents.map(e=>{
+      const res=Object.entries(e.results||{}).map(([k,v])=>
+        `<span class="chip"><b>${esc(k)}</b> <span class="${sclass(v.status)}">${esc(v.status)}</span></span>`).join('');
+      return `<div class="item"><div class="ts">${esc(e.ts)}${e.title?' · '+esc(e.title):''}</div>
+        <div class="pr">${esc(e.prompt)}</div><div class="res">${res}</div></div>`;
+    }).join('');
+  }catch(err){$('#board').innerHTML='<div class="empty">Could not load board.</div>';}
+}
+
+$('#send').onclick=async()=>{
+  const prompt=$('#prompt').value.trim();
+  const targets=$$('.tgt.on').map(t=>t.dataset.key);
+  const flash=$('#flash');
+  if(!prompt){flash.textContent='Type a prompt first.';flash.className='flash s-error';return;}
+  if(!targets.length){flash.textContent='Pick at least one target.';flash.className='flash s-error';return;}
+  $('#send').disabled=true; flash.textContent='Routing…'; flash.className='flash';
+  try{
+    const r=await fetch('/api/send',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({prompt,targets,title:$('#title').value.trim()})});
+    const j=await r.json();
+    if(j.ok){
+      const gc=j.board_commit||{}; 
+      flash.innerHTML='Logged. Board '+(gc.status==='ok'?'synced to GitHub.':'saved locally ('+esc(gc.detail||gc.status||'')+').');
+      flash.className='flash s-ok';
+      $('#prompt').value=''; $('#title').value='';
+      loadBoard();
+    }else{flash.textContent=j.error||'Error.';flash.className='flash s-error';}
+  }catch(err){flash.textContent='Network error.';flash.className='flash s-error';}
+  $('#send').disabled=false;
+};
+loadBoard(); setInterval(loadBoard,15000);
+</script>
+</body>
+</html>

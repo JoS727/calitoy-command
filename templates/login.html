@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a0a0a">
+<title>Calitoy Command · sign in</title>
+<style>
+  :root{ --bg:#0a0a0a; --panel:#141414; --line:#262626; --ink:#f4f6f2; --mut:#8b8f8a;
+         --gold:#c99a4b; --blue:hsl(220 100% 55%); }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font:16px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+       min-height:100svh;display:flex;align-items:center;justify-content:center;padding:24px}
+  .card{width:100%;max-width:380px;background:var(--panel);border:1px solid var(--line);
+        border-radius:16px;padding:28px 22px}
+  h1{margin:0 0 2px;font-size:19px;letter-spacing:.04em}
+  .sub{color:var(--mut);font-size:13px;margin:0 0 20px}
+  .gold{color:var(--gold)}
+  label{display:block;font-size:12px;color:var(--mut);margin:0 0 6px;letter-spacing:.08em;text-transform:uppercase}
+  input{width:100%;background:#0d0d0d;border:1px solid var(--line);color:var(--ink);
+        border-radius:10px;padding:13px 14px;font:inherit}
+  input:focus{outline:none;border-color:var(--gold)}
+  button{width:100%;margin-top:16px;background:var(--gold);color:#140d00;border:0;
+         border-radius:10px;padding:14px;font:inherit;font-weight:700;letter-spacing:.04em;cursor:pointer}
+  .err{color:#ff6b6b;font-size:13px;margin-top:12px}
+  .foot{color:var(--mut);font-size:11px;margin-top:18px;line-height:1.6}
+</style>
+</head>
+<body>
+  <form class="card" method="post" action="/login">
+    <h1>CALITOY <span class="gold">COMMAND</span></h1>
+    <p class="sub">Owner-only command center · 7.calitoy.com</p>
+    <label for="code">Access code</label>
+    <input id="code" name="code" type="password" autocomplete="current-password" autofocus inputmode="text">
+    <button type="submit">Enter</button>
+    {% if error %}<div class="err">{{ error }}</div>{% endif %}
+    <p class="foot">Protected by Cloudflare Access in production — the owner is signed in
+    automatically there. This code screen is the fallback for direct access.</p>
+  </form>
+</body>
+</html>
