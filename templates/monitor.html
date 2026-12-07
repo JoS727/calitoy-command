@@ -1,0 +1,506 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calitoy — Agent Monitor</title>
+<style>
+  :root{ --bg:#06080b; --panel:#0f141a; --panel2:#0b0f14; --line:#1d2630; --ink:#eef3f1;
+         --sub:#8795a2; --green:#19d07a; --red:#ff3b3b; --blue:#2f7bff; --amber:#ffb020;
+         --exec:#b98bff; --board:#ffd166; }
+  *{box-sizing:border-box}
+  body{margin:0;background:
+       radial-gradient(1200px 600px at 50% -10%,#0b131c 0,var(--bg) 60%);
+       color:var(--ink);font-family:ui-sans-serif,-apple-system,Segoe UI,Roboto,Arial}
+  header{display:flex;align-items:center;gap:14px;padding:11px 18px;border-bottom:1px solid var(--line);
+         position:sticky;top:0;background:rgba(6,8,11,.92);backdrop-filter:blur(6px);z-index:9}
+  header h1{font-size:15px;margin:0;letter-spacing:.3px}
+  .meta{color:var(--sub);font-size:12px;display:flex;gap:14px;margin-left:auto;flex-wrap:wrap}
+  .meta b{color:var(--ink);font-weight:600}
+  .jev{color:#06110b;background:var(--green);padding:2px 9px;border-radius:999px;font-weight:800;font-size:12px}
+  .jev.low{background:var(--amber)} .jev.bad{background:var(--red);color:#fff}
+  .legend{display:flex;gap:13px;padding:7px 18px;border-bottom:1px solid var(--line);
+          font-size:11.5px;color:var(--sub);flex-wrap:wrap}
+  .legend span{display:inline-flex;align-items:center;gap:6px}
+  .ln{width:20px;height:3px;border-radius:2px;display:inline-block}
+  .light{width:10px;height:10px;border-radius:50%}
+  .blk-banner{margin:10px 18px 0;padding:9px 12px;border:1px solid var(--red);
+              background:#1b0e0e;border-radius:10px;font-size:13px;display:none}
+  .blk-banner.show{display:block}
+  .wrap{position:relative;width:100%;min-height:calc(100vh - 96px);overflow:auto}
+  svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
+  #nodes{position:relative;z-index:2}
+  .node{position:absolute;transform:translate(-50%,-50%);background:var(--panel);
+        border:1px solid var(--line);border-radius:13px;padding:9px 11px;
+        box-shadow:0 8px 26px rgba(0,0,0,.45)}
+  .node .nm{font-weight:700;font-size:13px;display:flex;align-items:center;gap:7px}
+  .node .rl{color:var(--sub);font-size:10.5px;margin-top:1px}
+  .node .mv{font-size:10.5px;margin-top:6px;color:#c6d0d8;line-height:1.25;max-height:26px;overflow:hidden}
+  .node .lt{width:11px;height:11px;border-radius:50%;flex:0 0 auto}
+  .s-working .lt{background:var(--green);box-shadow:0 0 9px var(--green)}
+  .s-idle .lt{background:#36424c}
+  .s-done .lt{background:var(--blue);box-shadow:0 0 9px var(--blue)}
+  .s-blocked{border-color:var(--red)!important}
+  .s-blocked .lt{background:var(--red);animation:blink .66s steps(1) infinite}
+  .s-blocked .nm{color:#ff8f8f}
+  @keyframes blink{50%{opacity:.1;box-shadow:none}}
+  .n-owner{border-color:#4a5a37;width:150px;background:linear-gradient(180deg,#14180f,#0f141a)}
+  .n-exec{border-color:#3a2d55;width:140px}
+  .n-exec .nm .tag{margin-left:auto;font-size:10px;color:#06110b;background:var(--exec);
+        padding:1px 6px;border-radius:999px;font-weight:800}
+  .n-board{border-color:#4a3f1f;width:210px}
+  .n-ops{width:150px}
+  .n-office{width:168px}
+  .seats,.workers{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}
+  .seat,.wk{width:10px;height:10px;border-radius:3px;background:#2a333d}
+  .seat.on{background:var(--board);box-shadow:0 0 6px var(--board)}
+  .wk.on{background:var(--green);box-shadow:0 0 6px var(--green);animation:wkpulse 1.6s ease-in-out infinite}
+  .s-blocked .wk.on{background:var(--red);box-shadow:0 0 6px var(--red)}
+  @keyframes wkpulse{50%{opacity:.5}}
+  .cap{font-size:10px;color:var(--sub);margin-top:5px;display:flex;justify-content:space-between}
+  /* neuron pulses */
+  .pulse{fill:var(--green)}
+  .pulse.red{fill:var(--red)} .pulse.blue{fill:var(--blue);opacity:.5}
+  .node.clickable{cursor:pointer}
+  .node.clickable:hover{outline:2px solid #2f7bff55;outline-offset:2px}
+  /* resolution drawer */
+  .drawer{position:fixed;top:0;right:0;height:100vh;width:360px;max-width:92vw;
+          background:var(--panel);border-left:1px solid var(--line);z-index:30;
+          transform:translateX(102%);transition:transform .18s ease;
+          box-shadow:-12px 0 40px rgba(0,0,0,.5);display:flex;flex-direction:column}
+  .drawer.open{transform:translateX(0)}
+  .drawer h3{margin:0;padding:14px 16px;border-bottom:1px solid var(--line);font-size:14px;
+             display:flex;align-items:center;gap:8px}
+  .drawer h3 .x{margin-left:auto;cursor:pointer;color:var(--sub);font-size:18px}
+  .drawer .body{padding:14px 16px;overflow:auto;flex:1}
+  .drawer .cat{font-weight:700;font-size:13px;color:#ff8f8f}
+  .drawer .desc{font-size:12.5px;color:#cdd6de;margin:8px 0 4px;line-height:1.4}
+  .drawer .seen{font-size:11px;color:var(--sub);margin-bottom:12px}
+  .btn{display:block;width:100%;text-align:left;margin:7px 0;padding:10px 12px;border-radius:10px;
+       border:1px solid var(--line);background:var(--panel2);color:var(--ink);font-size:13px;cursor:pointer}
+  .btn:hover{border-color:#39485a}
+  .btn b{display:block;font-size:12.5px} .btn small{color:var(--sub);font-size:11px}
+  .btn.go{border-color:#2f7bff55} .btn.squash{border-color:#19d07a55}
+  .btn.joss{border-color:var(--amber);background:#1a150a}
+  .btn.joss b{color:var(--amber)}
+  .out{margin-top:12px;font-size:12px;border-radius:8px;padding:9px 11px;display:none;line-height:1.4}
+  .out.ok{display:block;background:#0e1a12;border:1px solid #1f3a28;color:#bfe9cf}
+  .out.err{display:block;background:#1b0e0e;border:1px solid var(--red);color:#ffbcbc}
+  .hint{font-size:11px;color:var(--sub);margin-top:14px;line-height:1.4}
+  .ovl{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:25;display:none}
+  .ovl.open{display:block}
+  /* stats tab button in header */
+  .statsbtn{cursor:pointer;color:#06110b;background:var(--blue);color:#eaf1ff;
+            padding:3px 11px;border-radius:999px;font-weight:700;font-size:12px;
+            border:1px solid #2f7bff66}
+  .statsbtn:hover{background:#3b86ff}
+  /* right inspector panel (overview / area summary / conversation) */
+  .insp{position:fixed;top:0;right:0;height:100vh;width:460px;max-width:96vw;
+        background:var(--panel);border-left:1px solid var(--line);z-index:30;
+        transform:translateX(102%);transition:transform .18s ease;
+        box-shadow:-12px 0 40px rgba(0,0,0,.55);display:flex;flex-direction:column}
+  .insp.open{transform:translateX(0)}
+  .insp .top{display:flex;align-items:center;gap:8px;padding:12px 15px;border-bottom:1px solid var(--line)}
+  .insp .top h3{margin:0;font-size:14px;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .insp .top .x{cursor:pointer;color:var(--sub);font-size:19px}
+  .insp .top .bk{cursor:pointer;color:var(--blue);font-size:12px;font-weight:700}
+  .insp .body{padding:14px 16px;overflow:auto;flex:1}
+  .insp .head{font-size:13px;color:#dfe8ee;line-height:1.45;margin-bottom:12px}
+  .insp .kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
+  .kpi{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:8px 9px}
+  .kpi .v{font-size:18px;font-weight:800}
+  .kpi .l{font-size:10px;color:var(--sub);text-transform:uppercase;letter-spacing:.3px}
+  .kpi.bad .v{color:var(--red)} .kpi.good .v{color:var(--green)} .kpi.warn .v{color:var(--amber)}
+  .gcard{background:var(--panel2);border:1px solid var(--line);border-radius:11px;padding:10px 11px;margin-bottom:10px}
+  .gcard .gt{font-size:11.5px;color:var(--sub);display:flex;justify-content:space-between;margin-bottom:4px}
+  .gcard .gt b{color:var(--ink);font-size:13px}
+  .spark{position:relative!important;inset:auto!important;width:100%;height:46px;display:block;z-index:auto}
+  .seclbl{font-size:11px;color:var(--sub);text-transform:uppercase;letter-spacing:.4px;margin:14px 0 7px}
+  .arow{display:flex;gap:8px;padding:8px 0;border-bottom:1px solid var(--line);font-size:12px;cursor:pointer}
+  .arow:hover{background:#0c1219}
+  .arow .st{flex:0 0 auto;width:8px;height:8px;border-radius:50%;margin-top:4px}
+  .arow .st.ok{background:var(--green)} .arow .st.run{background:var(--blue)} .arow .st.blk{background:var(--red)}
+  .arow .ti{flex:1;line-height:1.35}
+  .arow .ti .meta2{color:var(--sub);font-size:10.5px;margin-top:2px}
+  .chip{display:inline-block;background:#121a22;border:1px solid var(--line);border-radius:6px;
+        padding:1px 6px;font-size:10px;color:#aeb9c4;margin-right:4px}
+  .kidrow{display:flex;align-items:center;gap:8px;padding:6px 0;font-size:12px;border-bottom:1px solid var(--line);cursor:pointer}
+  .kidrow:hover{color:#fff} .kidrow .d{width:9px;height:9px;border-radius:50%}
+  .kidrow .d.working{background:var(--green)} .kidrow .d.blocked{background:var(--red)} .kidrow .d.idle{background:#36424c}
+  .cyc{border:1px solid var(--line);border-radius:10px;margin-bottom:9px;overflow:hidden}
+  .cyc .ch{padding:8px 11px;background:var(--panel2);font-size:12px;cursor:pointer;display:flex;gap:8px}
+  .cyc .ch b{color:var(--ink)} .cyc .cb{padding:4px 11px 9px;display:none}
+  .cyc.open .cb{display:block}
+  .evid a{color:var(--blue);font-size:11px;text-decoration:none} .evid a:hover{text-decoration:underline}
+  .insp .btn.full{border-color:#2f7bff55;margin-top:14px}
+</style>
+</head>
+<body>
+<header>
+  <h1>🧠 Agent Monitor — Neuron Highway</h1>
+  <div class="meta">
+    <span>JEV <span id="jev" class="jev">–</span></span>
+    <span>cycle <b id="cycle">–</b></span>
+    <span>heartbeat <b id="hb">–</b></span>
+    <span>bridge <b id="resp">–</b></span>
+    <span>blocked <b id="bc">–</b></span>
+    <span>updated <b id="upd">–</b></span>
+    <span class="statsbtn" onclick="openOverview()">📊 Live graph</span>
+  </div>
+</header>
+<div class="legend">
+  <span><i class="light" style="background:var(--green);box-shadow:0 0 8px var(--green)"></i> working</span>
+  <span><i class="light" style="background:var(--red)"></i> blocked (blinks)</span>
+  <span><i class="light" style="background:#36424c"></i> idle</span>
+  <span><i class="ln" style="background:var(--green)"></i> assist flow</span>
+  <span><i class="ln" style="background:var(--red)"></i> blocker climbing up</span>
+  <span><i class="ln" style="background:var(--blue)"></i> squashed / clear</span>
+  <span><i class="seat on" style="display:inline-block"></i> board seat</span>
+</div>
+<div id="blk" class="blk-banner"></div>
+<div class="wrap" id="wrap">
+  <svg id="edges"></svg>
+  <div id="nodes"></div>
+</div>
+
+<div class="ovl" id="ovl" onclick="closeAll()"></div>
+<div class="drawer" id="drawer">
+  <h3>🔧 Solve blocker <span class="x" onclick="closeDrawer()">✕</span></h3>
+  <div class="body" id="drawerBody"></div>
+</div>
+
+<div class="insp" id="insp">
+  <div class="top">
+    <span class="bk" id="inspBack" style="display:none" onclick="inspBack()">‹ back</span>
+    <h3 id="inspTitle">Overview</h3>
+    <span class="x" onclick="closeInsp()">✕</span>
+  </div>
+  <div class="body" id="inspBody"></div>
+</div>
+
+<script>
+const CS=getComputedStyle(document.documentElement);
+const COL={green:CS.getPropertyValue('--green').trim(),red:CS.getPropertyValue('--red').trim(),
+           blue:CS.getPropertyValue('--blue').trim()};
+const TIER={owner:0,exec:1,board:2,ops:3,office:4};
+let LAST=null;
+
+function layout(nodes){
+  const W=document.getElementById('wrap').clientWidth||1100;
+  const rows={}; nodes.forEach(n=>{(rows[TIER[n.kind]]=rows[TIER[n.kind]]||[]).push(n);});
+  const maxT=Math.max(...Object.keys(rows).map(Number));
+  const wrapH=document.getElementById('wrap').clientHeight;
+  const vGap=Math.max(135,(wrapH-120)/(maxT+1));
+  const pos={};
+  Object.keys(rows).forEach(t=>{
+    const row=rows[t], n=row.length;
+    row.forEach((node,i)=>{ pos[node.id]={x:W*(i+1)/(n+1), y:80+Number(t)*vGap}; });
+  });
+  return pos;
+}
+
+function drawEdges(data,pos){
+  const svg=document.getElementById('edges');
+  svg.setAttribute('width',document.getElementById('wrap').clientWidth);
+  svg.setAttribute('height',Math.max(document.getElementById('wrap').clientHeight,
+     Math.max(...Object.values(pos).map(p=>p.y))+140));
+  let defs='', paths='', pulses='';
+  data.edges.forEach((e,idx)=>{
+    const a=pos[e.from], b=pos[e.to]; if(!a||!b)return;
+    const col=COL[e.color]||COL.blue;
+    const mx=(a.x+b.x)/2;
+    const d=`M ${a.x} ${a.y} C ${mx} ${a.y}, ${mx} ${b.y}, ${b.x} ${b.y}`;
+    const pid='p'+idx;
+    defs+=`<path id="${pid}" d="${d}" fill="none"/>`;
+    paths+=`<use href="#${pid}" stroke="${col}" stroke-width="${e.color==='blue'?2:3}"
+            opacity="${e.color==='blue'?.35:.9}"/>`;
+    // neuron pulses: travelling dots. red flows UP (to->from reversed), green/blue DOWN.
+    const up = e.color==='red';
+    const n = e.color==='blue'?1:(1+Math.min(3,e.weight));  // density by traffic
+    for(let k=0;k<n;k++){
+      const begin=(k*(1.6/n)).toFixed(2);
+      const dur=(e.color==='red'?1.5:2.1).toFixed(2);
+      pulses+=`<circle r="${e.color==='blue'?2.2:3.2}" class="pulse ${e.color}">
+        <animateMotion dur="${dur}s" begin="${begin}s" repeatCount="indefinite"
+           keyPoints="${up?'1;0':'0;1'}" keyTimes="0;1" calcMode="linear">
+          <mpath href="#${pid}"/></animateMotion></circle>`;
+    }
+  });
+  svg.innerHTML=`<defs>${defs}</defs>${paths}${pulses}`;
+}
+
+function nodeHTML(n){
+  let inner=`<div class="nm"><span class="lt"></span>${n.name}`+
+            (n.jev!=null?`<span class="tag">JEV ${n.jev}</span>`:'')+`</div>`+
+            `<div class="rl">${n.role}</div>`;
+  if(n.kind==='board' && n.members){
+    inner+=`<div class="seats">`+n.members.map(m=>`<i class="seat ${m.on?'on':''}"></i>`).join('')+`</div>`;
+  }
+  if(n.kind==='office' && n.members){
+    const on=n.members.filter(m=>m.on).length;
+    inner+=`<div class="workers">`+n.members.map(m=>`<i class="wk ${m.on?'on':''}"></i>`).join('')+`</div>`;
+    inner+=`<div class="cap"><span>${n.blocked?'⛔ blocked':(n.movement||'standby')}</span><span>${on}/${n.capacity}</span></div>`;
+  } else if(n.movement || n.blocked){
+    inner+=`<div class="mv">${n.blocked?('⛔ '+(n.blocker||'blocked')):n.movement}</div>`;
+  }
+  return inner;
+}
+
+function render(data){
+  LAST=data;
+  const jevEl=document.getElementById('jev');
+  jevEl.textContent=data.jev_score;
+  jevEl.className='jev'+(data.jev_score<40?' bad':data.jev_score<70?' low':'');
+  document.getElementById('cycle').textContent=data.cycle??'–';
+  document.getElementById('hb').textContent=(data.hb_age_min==null?'–':data.hb_age_min+'m');
+  document.getElementById('resp').textContent=data.responsive?'OK':'DOWN';
+  document.getElementById('bc').textContent=data.blocker_count;
+  document.getElementById('upd').textContent=(data.pst||new Date().toLocaleTimeString());
+  const blk=data.nodes.filter(n=>n.blocked && (n.kind==='office'));
+  const bn=document.getElementById('blk');
+  if(blk.length){bn.classList.add('show');
+    bn.innerHTML='🔴 <b>BLOCKED:</b> '+blk.map(n=>n.name+' — '+n.blocker).join(' · ');}
+  else bn.classList.remove('show');
+
+  const pos=layout(data.nodes);
+  drawEdges(data,pos);
+  const host=document.getElementById('nodes'); host.innerHTML='';
+  data.nodes.forEach(n=>{
+    const p=pos[n.id]; if(!p)return;
+    const el=document.createElement('div');
+    el.className='node s-'+n.status+' n-'+n.kind+' clickable';
+    el.style.left=p.x+'px'; el.style.top=p.y+'px';
+    el.innerHTML=nodeHTML(n);
+    el.onclick=()=>openArea(n.id,n.name);
+    host.appendChild(el);
+  });
+}
+
+// ---- blocker resolution drawer ----
+let BLK={};
+async function loadBlockers(){
+  try{const r=await fetch('/api/blockers',{cache:'no-store'});const j=await r.json();
+    BLK={}; (j.blockers||[]).forEach(b=>BLK[b.fp]=b);}catch(e){}
+}
+function matchBlocker(node){
+  // match the node's blocker text to a fingerprint
+  const want=(node.blocker||'').slice(0,40);
+  for(const fp in BLK){ if((BLK[fp].desc||'').includes(want)||want.includes((BLK[fp].category||''))) return BLK[fp]; }
+  const keys=Object.keys(BLK); return keys.length?BLK[keys[0]]:null;
+}
+async function openBlocker(node){
+  document.getElementById('insp').classList.remove('open');
+  await loadBlockers();
+  const b=matchBlocker(node)||{fp:'',category:node.blocker,desc:node.blocker};
+  const body=document.getElementById('drawerBody');
+  let joss='';
+  if(b.needs_joss && b.link){
+    joss=`<a class="btn joss" href="${b.link}" target="_blank" rel="noopener">
+      <b>⚑ Needs you — ${b.joss_action||'act on GitHub'}</b>
+      <small>Opens ${b.link}. Held for you (posts/merges in your name).</small></a>`;
+  }
+  body.innerHTML=`
+    <div class="cat">⛔ ${node.name} — ${b.category||''}</div>
+    <div class="desc">${b.desc||node.blocker||''}</div>
+    <div class="seen">first seen ${b.first_seen||'—'} · last ${b.last_seen||'—'}</div>
+    <button class="btn go" onclick="act('recheck','${b.fp}')">
+      <b>↻ Re-check now</b><small>Live status (e.g. query GitHub). Clears if resolved.</small></button>
+    <button class="btn" onclick="act('dispatch','${b.fp}')">
+      <b>➤ Dispatch agent to work it</b><small>Routes a work order to the SuperComputer agent. No merge/spend/post.</small></button>
+    ${joss}
+    <button class="btn squash" onclick="act('squash','${b.fp}')">
+      <b>✓ Squash / mark resolved</b><small>Clears the blocker → node goes blue. Reversible (logged).</small></button>
+    <div class="out" id="out"></div>
+    <div class="hint">Re-check & dispatch are safe to run anytime. Anything that merges, spends, or posts as you is held behind the amber button.</div>`;
+  document.getElementById('drawer').classList.add('open');
+  document.getElementById('ovl').classList.add('open');
+}
+function closeDrawer(){
+  document.getElementById('drawer').classList.remove('open');
+  if(!document.getElementById('insp').classList.contains('open'))
+    document.getElementById('ovl').classList.remove('open');
+}
+function closeInsp(){
+  document.getElementById('insp').classList.remove('open');
+  if(!document.getElementById('drawer').classList.contains('open'))
+    document.getElementById('ovl').classList.remove('open');
+}
+function closeAll(){
+  document.getElementById('drawer').classList.remove('open');
+  document.getElementById('insp').classList.remove('open');
+  document.getElementById('ovl').classList.remove('open');
+}
+async function act(action,fp){
+  const out=document.getElementById('out');
+  out.className='out'; out.style.display='block'; out.textContent='Working…';
+  try{
+    const r=await fetch('/api/blocker/'+action,{method:'POST',
+      headers:{'Content-Type':'application/json'},body:JSON.stringify({fp})});
+    const j=await r.json();
+    const good=j.ok!==false && !j.error;
+    out.className='out '+(good?'ok':'err');
+    out.textContent=(good?'✓ ':'✕ ')+(j.detail||j.error||JSON.stringify(j));
+    if(action!=='dispatch'){ setTimeout(tick,400); }      // refresh tree
+    if(action==='squash' && good){ setTimeout(closeDrawer,900); }
+  }catch(e){ out.className='out err'; out.textContent='✕ '+e; }
+}
+// ================= right inspector: overview graph / area / conversation =====
+let INSP_MODE=null, INSP_AREA=null, INSP_NAME='';
+function esc(s){return (s==null?'':String(s)).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+
+function sparkline(series){
+  const pts=(series.points||[]).filter(p=>p.y!=null);
+  if(!pts.length) return '<div class="gt"><span>no data yet</span></div>';
+  const W=420,H=46,pad=4;
+  const ys=pts.map(p=>p.y); let mn=Math.min(...ys),mx=Math.max(...ys);
+  if(mn===mx){mn-=1;mx+=1;}
+  const xs=pts.map((p,i)=>pts.length>1?i/(pts.length-1):0.5);
+  const X=i=>pad+xs[i]*(W-2*pad), Y=v=>H-pad-((v-mn)/(mx-mn))*(H-2*pad);
+  let d='', area='';
+  pts.forEach((p,i)=>{const x=X(i).toFixed(1),y=Y(p.y).toFixed(1);d+=(i?'L':'M')+x+' '+y+' ';});
+  area=`M ${X(0).toFixed(1)} ${H-pad} `+pts.map((p,i)=>'L '+X(i).toFixed(1)+' '+Y(p.y).toFixed(1)).join(' ')+` L ${X(pts.length-1).toFixed(1)} ${H-pad} Z`;
+  const last=pts[pts.length-1].y;
+  const fmt=series.fmt==='float'?(+last).toFixed(1):last;
+  return `<div class="gt"><b>${esc(series.label)}</b><b>${esc(fmt)}</b></div>
+    <svg class="spark" style="position:relative!important;inset:auto!important;width:100%!important;height:46px!important;display:block!important;z-index:auto!important;pointer-events:none" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
+      <path d="${area}" fill="#2f7bff22"/>
+      <path d="${d}" fill="none" stroke="#2f7bff" stroke-width="2" stroke-linejoin="round"/>
+      <circle cx="${X(pts.length-1).toFixed(1)}" cy="${Y(last).toFixed(1)}" r="3" fill="#2f7bff"/>
+    </svg>`;
+}
+
+function openOverview(){
+  INSP_MODE='overview'; INSP_AREA=null;
+  document.getElementById('drawer').classList.remove('open');
+  document.getElementById('inspTitle').textContent='📊 Live graph — all quick stats';
+  document.getElementById('inspBack').style.display='none';
+  document.getElementById('insp').classList.add('open');
+  document.getElementById('ovl').classList.add('open');
+  renderOverview();
+}
+async function renderOverview(){
+  const body=document.getElementById('inspBody');
+  try{
+    const r=await fetch('/api/stats',{cache:'no-store'}); const j=await r.json();
+    const L=j.live||{};
+    const jevC=L.jev>=70?'good':(L.jev>=40?'warn':'bad');
+    const kpis=`<div class="kpis">
+      <div class="kpi ${jevC}"><div class="v">${esc(L.jev)}</div><div class="l">JEV</div></div>
+      <div class="kpi"><div class="v">${esc(L.cycle)}</div><div class="l">Cycle</div></div>
+      <div class="kpi ${L.blocker_count>0?'bad':'good'}"><div class="v">${esc(L.blocker_count)}</div><div class="l">Blockers</div></div>
+      <div class="kpi ${L.hb_age_min!=null&&L.hb_age_min<130?'good':'warn'}"><div class="v">${L.hb_age_min==null?'–':(+L.hb_age_min).toFixed(0)+'m'}</div><div class="l">Heartbeat</div></div>
+      <div class="kpi ${L.responsive?'good':'bad'}"><div class="v">${L.responsive?'OK':'DOWN'}</div><div class="l">Worker</div></div>
+      <div class="kpi"><div class="v" style="font-size:12px;font-weight:600">${esc(L.pst||'')}</div><div class="l">Updated</div></div>
+    </div>`;
+    const cards=(j.series||[]).map(s=>`<div class="gcard">${sparkline(s)}</div>`).join('');
+    body.innerHTML=kpis+`<div class="seclbl">Trend over cycles</div>`+cards+
+      `<div class="hint">Live — refreshes every 5s. Click any node on the map to drill into that area.</div>`;
+  }catch(e){ body.innerHTML='<div class="hint">Could not load stats: '+esc(e)+'</div>'; }
+}
+
+async function openArea(id,name){
+  INSP_MODE='area'; INSP_AREA=id; INSP_NAME=name||id;
+  document.getElementById('drawer').classList.remove('open');
+  document.getElementById('inspTitle').textContent=INSP_NAME;
+  document.getElementById('inspBack').style.display='none';
+  document.getElementById('insp').classList.add('open');
+  document.getElementById('ovl').classList.add('open');
+  renderArea(id);
+}
+function stClass(s){s=(s||'').toUpperCase();return s.includes('COMPLET')?'ok':(s.includes('BLOCK')?'blk':'run');}
+async function renderArea(id){
+  const body=document.getElementById('inspBody');
+  try{
+    const r=await fetch('/api/area/'+encodeURIComponent(id),{cache:'no-store'}); const d=await r.json();
+    if(d.error){body.innerHTML='<div class="hint">'+esc(d.error)+'</div>';return;}
+    const h=d.health||{};
+    let solve='';
+    if(d.blocked){ solve=`<button class="btn go" onclick="openBlocker({id:'${esc(id)}',name:${JSON.stringify(d.name)},blocker:${JSON.stringify(d.blocker||'')} })">
+       <b>🔧 Solve this blocker</b><small>Re-check · dispatch agent · or the amber hand-off to you.</small></button>`; }
+    const kpis=`<div class="kpis">
+      <div class="kpi ${h.jev>=70?'good':(h.jev>=40?'warn':'bad')}"><div class="v">${esc(h.jev)}</div><div class="l">JEV</div></div>
+      <div class="kpi ${h.blocker_count>0?'bad':'good'}"><div class="v">${esc(h.blocker_count)}</div><div class="l">Blockers</div></div>
+      <div class="kpi"><div class="v">${esc(h.completed)}/${esc(h.total)}</div><div class="l">Done/cyc</div></div>
+    </div>`;
+    let kids='';
+    if((d.children||[]).length){
+      kids=`<div class="seclbl">Reports to this area</div>`+d.children.map(k=>
+        `<div class="kidrow" onclick="openArea('${esc(k.id)}',${JSON.stringify(k.name)})">
+           <span class="d ${esc(k.status)}"></span><span style="flex:1">${esc(k.name)}</span>
+           ${k.load?`<span class="chip">${esc(k.load)}</span>`:''}
+           ${k.blocked?'<span class="chip" style="color:#ff8f8f">blocked</span>':''}</div>`).join('');
+    }
+    const acts=(d.activity||[]).map(a=>`<div class="arow">
+        <span class="st ${stClass(a.status)}"></span>
+        <div class="ti">${esc(a.title||a.item_id||'—')}
+          <div class="meta2"><span class="chip">${esc(a.owner||'?')}</span><span class="chip">${esc(a.kind||'')}</span>${esc(a.status||'')}
+          ${a.evidence?` · <span class="evid">${/https?:\/\//.test(a.evidence)?`<a href="${esc((a.evidence.match(/https?:\/\/\S+/)||[''])[0])}" target="_blank" rel="noopener">evidence ↗</a>`:esc(a.evidence)}</span>`:''}</div>
+        </div></div>`).join('') || '<div class="hint">No activity recorded this cycle.</div>';
+    body.innerHTML=`<div class="head">${esc(d.headline)}</div>
+      <div style="font-size:11.5px;color:var(--sub);margin:-6px 0 12px">${esc(d.role)} · cycle ${esc(d.cycle)} · ${esc(d.pst)}</div>
+      ${solve}${kpis}${kids}
+      <div class="seclbl">What's going on</div>
+      <div style="font-size:11px;color:var(--sub);margin-bottom:6px">${esc(d.activity_note)}</div>
+      ${acts}
+      <button class="btn full" onclick="openConversation('${esc(id)}',${JSON.stringify(d.name)})">
+        <b>💬 See full conversation →</b><small>Every cycle's assignments, reassignments, blockers, evidence & dispatches.</small></button>`;
+  }catch(e){ body.innerHTML='<div class="hint">Could not load area: '+esc(e)+'</div>'; }
+}
+
+async function openConversation(id,name){
+  INSP_MODE='conversation'; INSP_AREA=id; INSP_NAME=name||id;
+  document.getElementById('inspTitle').textContent=INSP_NAME+' — conversation';
+  document.getElementById('inspBack').style.display='inline';
+  renderConversation(id);
+}
+function inspBack(){ openArea(INSP_AREA, INSP_NAME); }
+async function renderConversation(id){
+  const body=document.getElementById('inspBody'); body.innerHTML='<div class="hint">Loading…</div>';
+  try{
+    const r=await fetch('/api/area/'+encodeURIComponent(id)+'/conversation',{cache:'no-store'}); const d=await r.json();
+    if(d.error){body.innerHTML='<div class="hint">'+esc(d.error)+'</div>';return;}
+    const cyc=(d.thread||[]).map((c,idx)=>{
+      const rows=(c.assignments||[]).map(a=>`<div class="arow"><span class="st ${stClass(a.status)}"></span>
+        <div class="ti">${esc(a.title||a.item_id||'—')}
+          <div class="meta2"><span class="chip">${esc(a.owner||'?')}</span>${esc(a.status||'')}
+          ${a.evidence&&/https?:\/\//.test(a.evidence)?` · <span class="evid"><a href="${esc((a.evidence.match(/https?:\/\/\S+/)||[''])[0])}" target="_blank" rel="noopener">evidence ↗</a></span>`:''}</div></div></div>`).join('');
+      const blk=[...(c.new_blockers||[]).map(b=>'🆕 '+b),...(c.unchanged_blockers||[]).map(b=>'• '+b)]
+                 .map(b=>`<div style="font-size:11px;color:#ffb3b3;margin:3px 0">${esc(b)}</div>`).join('');
+      return `<div class="cyc ${idx===0?'open':''}"><div class="ch" onclick="this.parentNode.classList.toggle('open')">
+        <b>Cycle ${esc(c.cycle)}</b><span style="color:var(--sub)">${esc(c.pst)}</span></div>
+        <div class="cb"><div style="font-size:11.5px;color:#cdd6de;margin:4px 0 8px">${esc(c.summary)}</div>${rows}${blk}</div></div>`;
+    }).join('') || '<div class="hint">No cycles recorded.</div>';
+    const disp=(d.dispatches||[]).slice(0,8).map(x=>`<div class="arow"><span class="st run"></span>
+       <div class="ti">${esc(x.prompt||x.note||x.title||JSON.stringify(x).slice(0,120))}
+       <div class="meta2">${esc(x.ts||'')}</div></div></div>`).join('');
+    const res=(d.resolutions||[]).slice(0,8).map(x=>`<div class="arow"><span class="st ok"></span>
+       <div class="ti">${esc(x.action||'')} ${esc(x.fp||'')} <div class="meta2">${esc(x.ts||'')} ${esc(x.detail||x.note||'')}</div></div></div>`).join('');
+    body.innerHTML=`<div class="seclbl">Cycle-by-cycle thread (newest first)</div>${cyc}
+      ${res?`<div class="seclbl">Resolutions taken</div>${res}`:''}
+      ${disp?`<div class="seclbl">Work orders dispatched</div>${disp}`:''}`;
+  }catch(e){ body.innerHTML='<div class="hint">Could not load conversation: '+esc(e)+'</div>'; }
+}
+
+async function tick(){
+  try{const r=await fetch('/api/monitor',{cache:'no-store'});render(await r.json());}
+  catch(e){console.error(e);}
+  // live-refresh the overview graph while it's open (don't disturb area/conversation scroll)
+  if(INSP_MODE==='overview' && document.getElementById('insp').classList.contains('open')) renderOverview();
+}
+tick(); setInterval(tick,5000);
+let rt; window.addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>LAST&&render(LAST),150);});
+</script>
+<!-- Presence Lock: client-side webcam presence verification. Self-contained:
+     injects its own toggle (next to 📊 Live graph), CSS, lock overlay and
+     enrollment modal; OFF by default, state persisted in localStorage. -->
+<script src="/static/presence/presence.js"></script>
+<!-- Talk: conversational voice assistant. Self-contained (injects its own
+     toggle, CSS, slide-in panel). Browser does all audio (Web Speech API);
+     replies come from /api/talk (VM LLM + live command-center context). -->
+<script src="/static/talk/talk.js"></script>
+<!-- Project Heat: live time-decayed activity rail (right edge) + left/right
+     expand-collapse controls + Focus mode (blockers by importance). Self-
+     contained: injects its own toggle, CSS, rail, edge controls, self-inits. -->
+<script src="/static/heat/heat.js"></script>
+</body>
+</html>
