@@ -26,6 +26,9 @@ import dashboard_data
 import monitor_data
 import blocker_actions
 import area_detail
+import server_metrics
+import cost_engine
+import summary_data
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 
@@ -259,6 +262,70 @@ def api_heat():
         return jsonify({"error": str(e)}), 500
 
 
+@app.route("/api/servers")
+def api_servers():
+    if not authed():
+        return jsonify({"error": "unauthorized"}), 401
+    try:
+        return jsonify(server_metrics.collect())
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
+
+
+@app.route("/api/costs")
+def api_costs():
+    if not authed():
+        return jsonify({"error": "unauthorized"}), 401
+    try:
+        return jsonify(cost_engine.cost_overview())
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
+
+
+@app.route("/api/costs/alerts")
+def api_cost_alerts():
+    if not authed():
+        return jsonify({"error": "unauthorized"}), 401
+    try:
+        alerts = cost_engine.compute_alerts()
+        # persist fresh ones (deduped) for the record; never blocks the response
+        try:
+            cost_engine.write_alerts(alerts)
+        except Exception:
+            pass
+        return jsonify({"alerts": alerts, "count": len(alerts),
+                        "estimate_based": True})
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
+
+
+@app.route("/api/costs/review", methods=["POST"])
+def api_costs_review():
+    if not authed():
+        return jsonify({"error": "unauthorized"}), 401
+    data = request.get_json(force=True, silent=True) or {}
+    idea_id = (data.get("idea_id") or "").strip()
+    action = (data.get("action") or "").strip()
+    note = data.get("note", "")
+    if action == "queue":
+        return jsonify({"queue": cost_engine.review_queue()})
+    res = cost_engine.set_review(idea_id, action, note)
+    code = 200 if res.get("ok") else 400
+    return jsonify(res), code
+
+
+@app.route("/api/summary")
+def api_summary():
+    if not authed():
+        return jsonify({"error": "unauthorized"}), 401
+    window = (request.args.get("window") or "day").strip().lower()
+    hl = request.args.get("headline", "1") != "0"
+    try:
+        return jsonify(summary_data.summarize(window, with_headline=hl))
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
+
+
 @app.route("/api/area/<node_id>")
 def api_area(node_id):
     if not authed():
@@ -428,6 +495,118 @@ def api_talk():
     if err:
         out["error"] = True
     return jsonify(out), 200
+
+
+# ============================================================================
+#  Twitter Opportunity Scanner — review queue endpoints
+#  Surfaces 🟡 REVIEW items on the monitor with one-click Signal / Noise buttons.
+# ============================================================================
+_SCANNER_DIR = os.path.join(os.path.dirname(ROOT), "twitter_scanner")
+
+
+def _scanner_path(name):
+    return os.path.join(_SCANNER_DIR, name)
+
+
+def _load_scanner_jsonl(name, limit=100):
+    path = _scanner_path(name)
+    out = []
+    if not os.path.exists(path):
+        return out
+    with open(path) as f:
+        for line in f:
+            line = line.strip()
+            if not line:
+                continue
+            try:
+                out.append(json.loads(line))
+            except Exception:
+                pass
+    return out[-limit:]
+
+
+def _rewrite_scanner_jsonl(name, records):
+    path = _scanner_path(name)
+    os.makedirs(_SCANNER_DIR, exist_ok=True)
+    with open(path, "w") as f:
+        for r in records:
+            f.write(json.dumps(r) + "\n")
+
+
+@app.route("/api/scanner/review")
+def api_scanner_review():
+    """Return open REVIEW items for the monitor quick-action panel."""
+    if not authed():
+        return jsonify({"error": "unauthorized"}), 401
+    items = _load_scanner_jsonl("review.jsonl")
+    # Only surface items not yet actioned
+    open_items = [i for i in items if not i.get("actioned")]
+    return jsonify({"items": open_items, "total": len(open_items)})
+
+
+@app.route("/api/scanner/signals")
+def api_scanner_signals():
+    """Return recent SIGNAL items."""
+    if not authed():
+        return jsonify({"error": "unauthorized"}), 401
+    items = _load_scanner_jsonl("signals.jsonl", limit=50)
+    return jsonify({"items": list(reversed(items)), "total": len(items)})
+
+
+@app.route("/api/scanner/runs")
+def api_scanner_runs():
+    """Return recent run summaries."""
+    if not authed():
+        return jsonify({"error": "unauthorized"}), 401
+    items = _load_scanner_jsonl("runs.jsonl", limit=20)
+    return jsonify({"runs": list(reversed(items))})
+
+
+@app.route("/api/scanner/action", methods=["POST"])
+def api_scanner_action():
+    """
+    One-click action on a REVIEW item.
+    Body: {tweet_url: str, action: "signal" | "noise"}
+    Moves the item from review.jsonl to signals.jsonl or noise.jsonl.
+    """
+    if not authed():
+        return jsonify({"error": "unauthorized"}), 401
+    data = request.get_json(force=True, silent=True) or {}
+    tweet_url = (data.get("tweet_url") or "").strip()
+    action = (data.get("action") or "").strip()
+    if not tweet_url or action not in ("signal", "noise"):
+        return jsonify({"ok": False, "detail": "need tweet_url and action=signal|noise"}), 400
+
+    items = _load_scanner_jsonl("review.jsonl")
+    target = None
+    remaining = []
+    for item in items:
+        if item.get("tweet_url") == tweet_url and not item.get("actioned"):
+            target = item
+        else:
+            remaining.append(item)
+
+    if not target:
+        return jsonify({"ok": False, "detail": "item not found in review queue"}), 404
+
+    target["actioned"] = action
+    target["actioned_at"] = datetime.datetime.now(datetime.timezone.utc).isoformat()
+    target["actioned_by"] = "joss"
+
+    if action == "signal":
+        target["label"] = "SIGNAL"
+        with open(_scanner_path("signals.jsonl"), "a") as f:
+            f.write(json.dumps(target) + "\n")
+    else:
+        target["label"] = "NOISE"
+        with open(_scanner_path("noise.jsonl"), "a") as f:
+            f.write(json.dumps(target) + "\n")
+
+    _rewrite_scanner_jsonl("review.jsonl", remaining)
+    return jsonify({"ok": True, "action": action, "remaining": len(remaining)})
+
+
+import datetime  # noqa: E402 — ensure datetime available for scanner routes
 
 
 if __name__ == "__main__":

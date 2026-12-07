@@ -1,0 +1,49 @@
+{
+  "_comment": "Joss-editable server fleet. Set monthly_cost_usd to the real amount you pay for each box (0 = unknown; do not trust 0 as free). Add more servers by copying a block. metrics_source: 'local'=this VM live, 'heartbeat'=worker pings calq_reports.jsonl, 'runpod'=live RunPod query if creds present, 'config'=declared only.",
+  "servers": [
+    {
+      "id": "abacus-supercomputer",
+      "name": "Abacus SuperComputer VM",
+      "role": "Agent Monitor host + 4h accountability loop + agent coordination",
+      "provider": "Abacus.AI",
+      "monthly_cost_usd": 0,
+      "ram_total_gb": 32,
+      "vcpu": 4,
+      "metrics_source": "local",
+      "note": "Live metrics from this VM. Cost unknown here (Abacus credits are metered, not a flat monthly bill) \u2014 set if you track a figure."
+    },
+    {
+      "id": "tarosyn-staging-ollama",
+      "name": "tarosyn-staging-ollama",
+      "role": "Staging LLM worker / bridge (CALQ heartbeat source)",
+      "provider": "unknown",
+      "monthly_cost_usd": 0,
+      "ram_total_gb": null,
+      "vcpu": null,
+      "metrics_source": "heartbeat",
+      "note": "Heartbeat only (up/down + last-seen). CPU/RAM not reported by this worker."
+    },
+    {
+      "id": "runpod-endpoint",
+      "name": "RunPod GPU endpoint",
+      "role": "On-demand GPU inference",
+      "provider": "RunPod",
+      "monthly_cost_usd": 0,
+      "ram_total_gb": null,
+      "vcpu": null,
+      "metrics_source": "runpod",
+      "note": "Live status queried at runtime if RunPod creds are present; otherwise declared. Cost is usage-based \u2014 set a figure if you want it in the fleet total."
+    },
+    {
+      "id": "ovh-box",
+      "name": "OVH box (offramp target)",
+      "role": "Flat-rate compute Joss already pays for \u2014 target for COST-001 offramp",
+      "provider": "OVH",
+      "monthly_cost_usd": 1000,
+      "ram_total_gb": null,
+      "vcpu": null,
+      "metrics_source": "config",
+      "note": "Flat ~$1k/mo OVH cost Joss cited in COST-001. Declared figure \u2014 edit to the exact amount on your invoice."
+    }
+  ]
+}

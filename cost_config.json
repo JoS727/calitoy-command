@@ -1,0 +1,19 @@
+{
+  "_comment": "Joss-editable cost model + budget. ALL costs here are ESTIMATES (no live billing feed / no QuickBooks). To use a real figure for the month, set actual_month_usd. Rates are blended $/hour per executor_kind; tool_allowance_usd is a flat per-idea allowance for API/tool spend. credits_per_usd is only for display (how many Abacus credits ~= $1).",
+  "rates_usd_per_hour": {
+    "coordination": 8,
+    "github": 10,
+    "build": 15,
+    "_default": 12
+  },
+  "tool_allowance_usd": 2.0,
+  "credits_per_usd": 50,
+  "budget": {
+    "monthly_budget_usd": 1500,
+    "_monthly_budget_note": "PLACEHOLDER budget. Edit to your real monthly spend ceiling. Alerts fire at 80% (warning) and 100% (over) of this.",
+    "per_idea_auto_approve_usd": 50,
+    "per_idea_review_usd": 200,
+    "actual_month_usd": null,
+    "_actual_note": "If set to a number, this REAL month-to-date spend is used for budget alerts instead of the sum of estimates."
+  }
+}
