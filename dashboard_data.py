@@ -4,6 +4,13 @@ or malformed file degrades gracefully instead of 500-ing the page."""
 import json
 import os
 import re
+from datetime import datetime, timezone
+
+try:
+    from zoneinfo import ZoneInfo
+    PST = ZoneInfo("America/Los_Angeles")
+except Exception:
+    PST = None
 
 APP_DIR = os.path.dirname(os.path.abspath(__file__))
 SHARED = "/home/ubuntu/shared/comms"
@@ -178,3 +185,142 @@ def build():
         "blocker_file": blocker_file,
         "approvals": approvals,
     }
+
+
+# ---------------------------------------------------------------------------
+# Unified activity feed — one reverse-chronological stream across every agent,
+# repo and cycle, so the founder never has to jump between files to see who did
+# what. Read-only, defensive, newest first.
+# ---------------------------------------------------------------------------
+
+def _parse_dt(s):
+    """Best-effort parse of the mixed timestamp formats across our files."""
+    if not s or not isinstance(s, str):
+        return None
+    s = s.strip()
+    try:
+        if s.endswith("Z"):
+            s = s[:-1] + "+00:00"
+        dt = datetime.fromisoformat(s)
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=timezone.utc)
+        return dt
+    except Exception:
+        return None
+
+
+def _disp(dt):
+    """Human time in PST for display."""
+    if not dt:
+        return ""
+    try:
+        local = dt.astimezone(PST) if PST else dt
+        return local.strftime("%a %b %-d · %-I:%M %p PST")
+    except Exception:
+        return dt.isoformat()
+
+
+def _ago(dt, now):
+    if not dt:
+        return ""
+    secs = (now - dt).total_seconds()
+    if secs < 0:
+        return "now"
+    m = int(secs // 60)
+    if m < 1:
+        return "just now"
+    if m < 60:
+        return f"{m}m ago"
+    h = m // 60
+    if h < 24:
+        return f"{h}h ago"
+    return f"{h // 24}d ago"
+
+
+# Normalise many owner/worker spellings to a single short actor label.
+def _actor(name):
+    if not name:
+        return "SYSTEM"
+    n = str(name).strip()
+    low = n.lower()
+    if "ollama" in low or "tarosyn-staging" in low:
+        return "OVH WORKER"
+    if low in ("calq", "core", "coo"):
+        return n.upper()
+    if "hermes" in low:
+        return "HERMES"
+    if "muse" in low:
+        return "MUSE"
+    return n
+
+
+def feed(limit=120):
+    events = []
+    now = datetime.now(timezone.utc)
+
+    # 1) Hourly cycles -> assignments, reassignments, blockers
+    for rec in _load_jsonl(os.path.join(SHARED, "hourly_reports.jsonl")):
+        dt = _parse_dt(rec.get("ts"))
+        cyc = rec.get("cycle")
+        for a in (rec.get("assignments") or []):
+            status = a.get("status") or ""
+            done = "COMPLET" in status.upper()
+            events.append({
+                "dt": dt, "kind": "done" if done else "assign",
+                "icon": "✅" if done else "🧭",
+                "actor": _actor(a.get("owner")),
+                "text": f"{a.get('title') or a.get('item_id')}" + (f" — {status}" if status else ""),
+                "detail": a.get("evidence") or "",
+                "link": _first_url(a.get("evidence")),
+                "cycle": cyc,
+            })
+        for r in (rec.get("reassignments") or []):
+            events.append({
+                "dt": dt, "kind": "reassign", "icon": "🔄",
+                "actor": _actor(r.get("new_owner") or r.get("to_owner")),
+                "text": f"Reassigned: {r.get('title') or r.get('item_id')}",
+                "detail": f"{_actor(r.get('old_owner') or r.get('from_owner'))} → "
+                          f"{_actor(r.get('new_owner') or r.get('to_owner'))} · {r.get('reason') or ''}",
+                "link": None, "cycle": cyc,
+            })
+        for b in (rec.get("new_blockers") or []):
+            events.append({"dt": dt, "kind": "blocker", "icon": "🚨", "actor": "BLOCKER",
+                           "text": f"New blocker: {b}", "detail": "", "link": None, "cycle": cyc})
+
+    # 2) Worker receipts (command outcomes)
+    for d in _load_jsonl(os.path.join(COMMS, "calq_reports.jsonl")):
+        r = d.get("report", d) if isinstance(d, dict) else {}
+        if r.get("type") != "receipt":
+            continue
+        dt = _parse_dt(r.get("completed_at")) or _parse_dt(d.get("received_at"))
+        outcome = r.get("outcome") or "unknown"
+        events.append({
+            "dt": dt, "kind": "receipt",
+            "icon": "🧾" if outcome == "success" else ("❌" if outcome in ("failure", "error") else "⏳"),
+            "actor": _actor(r.get("worker")),
+            "text": f"Receipt {outcome} · {(r.get('command_id') or '')[:12]}",
+            "detail": (r.get("answer") or "")[:200],
+            "link": None, "cycle": None,
+        })
+
+    # 3) Command Hub ledger (cycle summaries + commands sent)
+    for d in _load_jsonl(os.path.join(APP_DIR, "board", "ledger.jsonl")):
+        dt = _parse_dt(d.get("ts"))
+        events.append({"dt": dt, "kind": "ledger", "icon": "📨", "actor": "HUB",
+                       "text": d.get("title") or "Board entry",
+                       "detail": (d.get("summary") or "")[:200], "link": None, "cycle": None})
+
+    # Sort newest first; undated events sink to the bottom.
+    events.sort(key=lambda e: (e["dt"] is not None, e["dt"] or datetime.min.replace(tzinfo=timezone.utc)),
+                reverse=True)
+    out = []
+    for e in events[:limit]:
+        out.append({**e, "when": _disp(e["dt"]), "ago": _ago(e["dt"], now)})
+    return out
+
+
+def _first_url(s):
+    if not s:
+        return None
+    m = re.search(r"https?://\S+", str(s))
+    return m.group(0).rstrip(").,") if m else None

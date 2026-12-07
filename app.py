@@ -165,6 +165,27 @@ def api_dashboard():
         return jsonify({"error": str(e)}), 500
 
 
+@app.route("/feed")
+def feed():
+    if not authed():
+        return redirect(url_for("login"))
+    try:
+        events = dashboard_data.feed()
+    except Exception:
+        events = []
+    return render_template("feed.html", owner=OWNER_EMAIL, events=events)
+
+
+@app.route("/api/feed")
+def api_feed():
+    if not authed():
+        return jsonify({"error": "unauthorized"}), 401
+    try:
+        return jsonify({"events": dashboard_data.feed()})
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
+
+
 @app.route("/api/send", methods=["POST"])
 def api_send():
     if not authed():
