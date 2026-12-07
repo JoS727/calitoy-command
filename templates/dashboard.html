@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a0a0a">
+<title>Founder Dashboard — Calitoy</title>
+<style>
+  :root{ --bg:#0a0a0a; --panel:#141414; --panel2:#0f0f0f; --line:#262626; --ink:#f4f6f2;
+         --mut:#8b8f8a; --gold:#c99a4b; --blue:hsl(220 100% 55%); --orange:hsl(22 100% 55%);
+         --ok:#5bd68a; --warn:#e8c26b; --err:#ff6b6b; --inert:#6b6f6a; }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{background:var(--bg);color:var(--ink);
+       font:15px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+       padding:0 0 env(safe-area-inset-bottom)}
+  header{position:sticky;top:0;z-index:5;background:rgba(10,10,10,.92);
+         backdrop-filter:blur(8px);border-bottom:1px solid var(--line);
+         padding:12px 16px calc(12px + env(safe-area-inset-top));display:flex;
+         align-items:center;justify-content:space-between}
+  .brand{font-size:15px;letter-spacing:.06em}
+  .brand .gold{color:var(--gold)}
+  .who{color:var(--mut);font-size:11px;text-align:right}
+  .who a{color:var(--mut)}
+  main{max-width:680px;margin:0 auto;padding:16px}
+  h2{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--mut);
+     margin:24px 2px 10px;display:flex;align-items:center;gap:8px}
+  h2 .count{color:var(--ink);background:var(--panel);border:1px solid var(--line);
+     border-radius:999px;padding:1px 8px;font-size:11px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;
+        padding:13px 14px;margin-bottom:10px}
+  .card.alert{border-color:var(--err);background:#1a0e0e}
+  .card.ok{border-color:#1f3a28}
+  .row{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+  .t{font-weight:600}
+  .sub{color:var(--mut);font-size:12px;margin-top:4px;white-space:pre-wrap;word-break:break-word}
+  a{color:var(--gold)}
+  .pill{font-size:10px;border-radius:999px;padding:2px 9px;border:1px solid var(--line);
+        white-space:nowrap;flex:0 0 auto}
+  .p-done{color:var(--ok);border-color:#1f3a28;background:#0e1a12}
+  .p-progress{color:var(--warn);border-color:#3a3214;background:#1a1609}
+  .p-blocked,.p-err{color:var(--err);border-color:#3a1414;background:#1a0e0e}
+  .p-todo{color:var(--inert)}
+  .p-ok{color:var(--ok)}
+  .kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:2px 0}
+  .kpi{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px}
+  .kpi .n{font-size:22px;font-weight:700}
+  .kpi .l{color:var(--mut);font-size:10px;letter-spacing:.08em;text-transform:uppercase;margin-top:2px}
+  .bar{height:5px;background:#222;border-radius:3px;overflow:hidden;margin-top:8px}
+  .bar > i{display:block;height:100%;background:var(--gold)}
+  table{width:100%;border-collapse:collapse;font-size:12px}
+  th,td{text-align:left;padding:7px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{color:var(--mut);font-weight:500;font-size:10px;letter-spacing:.06em;text-transform:uppercase}
+  .mono{font-size:11px;color:var(--mut)}
+  .empty{color:var(--mut);font-size:13px;padding:8px 2px}
+  .foot{color:var(--mut);font-size:11px;margin:20px 2px 8px;text-align:center}
+  .tabs{display:flex;gap:8px;margin-bottom:4px}
+  .tab{color:var(--mut);font-size:12px;border:1px solid var(--line);border-radius:9px;
+       padding:7px 11px;text-decoration:none}
+  .tab.on{color:var(--gold);border-color:var(--gold);background:#1a160d}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><span class="gold">◆</span> FOUNDER <span class="gold">DASHBOARD</span></div>
+  <div class="who">{{ owner }}<br><a href="/logout">log out</a></div>
+</header>
+<main>
+
+  <div class="tabs">
+    <a class="tab" href="/">Command</a>
+    <a class="tab on" href="/dashboard">Dashboard</a>
+  </div>
+
+  {% if cycle %}
+  <div class="mono" style="margin:8px 2px 2px">
+    Latest cycle #{{ cycle }} · {{ pst }} ·
+    worker {{ 'responsive' if worker_responsive else 'quiet' }} ·
+    bridge {{ 'ok' if bridge_ok else 'down' }}{% if hb_age_min is not none %} · heartbeat {{ hb_age_min }}m ago{% endif %}
+  </div>
+  {% else %}
+  <div class="empty">No accountability cycle has published yet.</div>
+  {% endif %}
+
+  <!-- KPIs -->
+  <div class="kpis" style="margin-top:12px">
+    <div class="kpi"><div class="n" style="color:{{ 'var(--err)' if blocker_count else 'var(--ok)' }}">{{ blocker_count }}</div><div class="l">Blockers</div></div>
+    <div class="kpi"><div class="n">{{ overall_done }}/{{ overall_total }}</div><div class="l">Tasks done</div></div>
+    <div class="kpi"><div class="n">{{ assignments|length }}</div><div class="l">Assigned / cycle</div></div>
+  </div>
+
+  <!-- BLOCKERS FIRST -->
+  <h2>🚨 Blockers <span class="count">{{ blocker_count }}</span></h2>
+  {% if blocker_count or blocked_items or blocker_file %}
+    {% if new_blockers %}
+    <div class="card alert"><div class="t">{{ new_blocker_count }} NEW blocker(s) this cycle</div>
+      <div class="sub">{% for b in new_blockers %}• {{ b }}
+{% endfor %}</div></div>
+    {% endif %}
+    {% if unchanged_blockers %}
+    <div class="card alert"><div class="row"><div class="t">{{ unchanged_blocker_count }} unchanged blocker(s)</div><span class="pill p-progress">carried</span></div>
+      <div class="sub">{% for b in unchanged_blockers %}• {{ b }}
+{% endfor %}Not re-announced to avoid notification floods.</div></div>
+    {% endif %}
+    {% for b in blocked_items %}
+    <div class="card alert"><div class="row"><div class="t">[{{ b.id }}] {{ b.title }}</div><span class="pill p-blocked">blocked</span></div>
+      {% if b.notes %}<div class="sub">{{ b.notes }}</div>{% endif %}</div>
+    {% endfor %}
+    {% if blocker_file %}
+    <div class="card alert"><div class="t">OVH workforce blocker note</div><div class="sub">{{ blocker_file }}</div></div>
+    {% endif %}
+  {% else %}
+    <div class="card ok"><div class="t" style="color:var(--ok)">No blockers.</div></div>
+  {% endif %}
+
+  <!-- APPROVALS -->
+  <h2>✋ Awaiting your approval <span class="count">{{ approvals|length }}</span></h2>
+  {% for a in approvals %}
+  <div class="card"><div class="row"><div class="t">{{ a.what }}</div><span class="pill p-progress">needs you</span></div>
+    <div class="sub">{{ a.detail }}</div>
+    {% if a.link %}<div class="sub"><a href="{{ a.link }}" target="_blank" rel="noopener">{{ a.link }}</a></div>{% endif %}
+  </div>
+  {% endfor %}
+
+  <!-- 5 DELIVERABLES -->
+  <h2>📋 Milestone deliverables <span class="count">{{ overall_done }}/{{ overall_total }}</span></h2>
+  {% for d in delivs %}
+  <div class="card">
+    <div class="row">
+      <div class="t">{{ d.n }}. {{ d.name }}</div>
+      <span class="pill p-{{ d.state }}">
+        {%- if d.state=='done' -%}done{%- elif d.state=='blocked' -%}blocked{%- elif d.state=='progress' -%}in progress{%- else -%}not started{%- endif -%}
+      </span>
+    </div>
+    <div class="sub">{{ d.done }}/{{ d.total }} tasks done{% if d.in_prog %} · {{ d.in_prog }} active{% endif %}{% if d.blocked %} · {{ d.blocked }} blocked{% endif %}</div>
+    <div class="bar"><i style="width:{{ (100 * d.done / d.total) if d.total else 0 }}%"></i></div>
+  </div>
+  {% endfor %}
+
+  <!-- ASSIGNMENTS THIS CYCLE -->
+  <h2>🧭 Assignments this cycle <span class="count">{{ assignments|length }}</span></h2>
+  {% if assignments %}
+  <table>
+    <tr><th>Item</th><th>Owner</th><th>Status</th></tr>
+    {% for a in assignments %}
+    <tr>
+      <td>{{ a.title or a.item_id }}<div class="mono">{{ a.item_id }}{% if a.evidence %} · {{ a.evidence }}{% endif %}</div></td>
+      <td>{{ a.owner }}<div class="mono">{{ a.executor_kind }}</div></td>
+      <td><span class="pill {{ 'p-ok' if a.status and 'COMPLET' in a.status|upper else 'p-progress' }}">{{ a.status or '—' }}</span></td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% else %}<div class="empty">None this cycle.</div>{% endif %}
+
+  <!-- REASSIGNMENTS -->
+  {% if reassignments %}
+  <h2>🔄 Reassignments <span class="count">{{ reassignments|length }}</span></h2>
+  <table>
+    <tr><th>Item</th><th>Move</th><th>Reason</th></tr>
+    {% for r in reassignments %}
+    <tr>
+      <td>{{ r.title or r.item_id }}<div class="mono">{{ r.item_id }}</div></td>
+      <td class="mono">{{ r.from_owner or r.from or '?' }} → {{ r.to_owner or r.to or r.owner or '?' }}</td>
+      <td class="mono">{{ r.reason or '—' }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% endif %}
+
+  <!-- COMPLETED -->
+  <h2>✅ Completed <span class="count">{{ completed|length }}</span></h2>
+  {% if completed %}
+    {% for c in completed %}
+    <div class="card ok"><div class="row"><div class="t">[{{ c.id }}] {{ c.title }}</div><span class="pill p-done">done</span></div>
+      {% if c.evidence %}<div class="sub">{{ c.evidence }}</div>{% endif %}</div>
+    {% endfor %}
+  {% else %}<div class="empty">Nothing marked done yet.</div>{% endif %}
+
+  <!-- RECENT RECEIPTS -->
+  <h2>🧾 Recent worker receipts <span class="count">{{ receipts|length }}</span></h2>
+  {% if receipts %}
+  <table>
+    <tr><th>Cmd</th><th>Outcome</th><th>Worker</th><th>When</th></tr>
+    {% for r in receipts %}
+    <tr>
+      <td class="mono">{{ r.command_id }}</td>
+      <td><span class="pill {{ 'p-ok' if r.outcome=='success' else ('p-err' if r.outcome in ('failure','error') else 'p-progress') }}">{{ r.outcome }}</span></td>
+      <td class="mono">{{ r.worker }}</td>
+      <td class="mono">{{ r.completed_at }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% else %}<div class="empty">No receipts collected yet.</div>{% endif %}
+
+  <div class="foot">Read-only view over the live 2-hour accountability loop · auto-refreshes each cycle<br>
+    Next report: every 2 hours until the milestone is complete.</div>
+
+</main>
+</body>
+</html>

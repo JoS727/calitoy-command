@@ -22,6 +22,7 @@ from flask import (Flask, request, jsonify, render_template,
 
 import adapters
 import board
+import dashboard_data
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 
@@ -139,6 +140,29 @@ def index():
     targets = [t for t in CFG.get("TARGETS", "").split(",") if t]
     tlist = [{"key": t, "label": adapters.LABELS.get(t, t)} for t in targets]
     return render_template("index.html", targets=tlist, owner=OWNER_EMAIL)
+
+
+@app.route("/dashboard")
+def dashboard():
+    if not authed():
+        return redirect(url_for("login"))
+    try:
+        ctx = dashboard_data.build()
+    except Exception as e:
+        ctx = {"error": str(e), "delivs": [], "assignments": [], "reassignments": [],
+               "approvals": [], "completed": [], "blocked_items": [], "receipts": [],
+               "overall_done": 0, "overall_total": 0, "blocker_count": 0}
+    return render_template("dashboard.html", owner=OWNER_EMAIL, **ctx)
+
+
+@app.route("/api/dashboard")
+def api_dashboard():
+    if not authed():
+        return jsonify({"error": "unauthorized"}), 401
+    try:
+        return jsonify(dashboard_data.build())
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
 
 
 @app.route("/api/send", methods=["POST"])
