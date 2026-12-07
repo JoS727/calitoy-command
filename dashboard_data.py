@@ -24,6 +24,7 @@ DELIV_NAMES = {
     3: "GitHub issue pickup + task ownership",
     4: "Hourly accountability + auto-reassignment",
     5: "Founder dashboard (approvals / blockers / completed)",
+    6: "C727 release prep (PRIORITY)",
 }
 
 
@@ -98,7 +99,7 @@ def build():
     delivs = []
     overall_done = 0
     overall_total = 0
-    for n in range(1, 6):
+    for n in range(1, 7):
         items = [i for i in backlog if i.get("deliverable") == n]
         total = len(items)
         done = sum(1 for i in items if i.get("status") == "done")
@@ -251,6 +252,10 @@ def _actor(name):
         return "HERMES"
     if "muse" in low:
         return "MUSE"
+    if "jev" in low:
+        return "JEv"
+    if "grok" in low:
+        return "Grok"
     return n
 
 
