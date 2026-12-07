@@ -38,13 +38,25 @@ def _pat():
         return ""
 
 
-def _post_json(url, payload, timeout=20):
+def _post_json(url, payload, timeout=20, extra_headers=None):
     data = json.dumps(payload).encode()
-    req = urllib.request.Request(url, data=data,
-                                 headers={"Content-Type": "application/json",
-                                          "User-Agent": "calitoy-command/1.0"})
+    headers = {"Content-Type": "application/json",
+               "User-Agent": "calitoy-command/1.0"}
+    if extra_headers:
+        headers.update(extra_headers)
+    req = urllib.request.Request(url, data=data, headers=headers)
     with urllib.request.urlopen(req, timeout=timeout) as r:
         return r.status, r.read(2000).decode("utf-8", "replace")
+
+
+def _calq_bridge_token(path="/home/ubuntu/.config/calq_bridge_token"):
+    """Read the shared bridge bearer token at REQUEST time. Never cached, never
+    logged. Returns '' when the token file is absent (bridge ships token-less)."""
+    try:
+        with open(path) as f:
+            return f.read().strip()
+    except Exception:
+        return ""
 
 
 # ---------------------------------------------------------------- SuperComputer
@@ -131,9 +143,15 @@ def send_calq(cfg, prompt, meta):
     webhook = cfg.get("CALQ_WEBHOOK")
     if not webhook:
         return {"status": "inert", "detail": "CALQ channel not configured (set CALQ_WEBHOOK)"}
+    token = _calq_bridge_token()
+    if not token:
+        return {"status": "inert",
+                "detail": "CALQ bridge token not placed yet (expected at "
+                          "/home/ubuntu/.config/calq_bridge_token) — nothing routed, nothing lost"}
     try:
-        st, _ = _post_json(webhook, {"from": "7.calitoy.com", "prompt": prompt, "meta": meta})
-        return {"status": "ok" if st < 300 else "error", "detail": f"webhook HTTP {st}"}
+        st, _ = _post_json(webhook, {"from": "7.calitoy.com", "prompt": prompt, "meta": meta},
+                           extra_headers={"Authorization": f"Bearer {token}"})
+        return {"status": "ok" if st < 300 else "error", "detail": f"bridge HTTP {st}"}
     except Exception as e:
         return {"status": "error", "detail": str(e)[:160]}
 
