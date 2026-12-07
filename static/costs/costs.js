@@ -26,6 +26,16 @@
 .co-h .co-x{cursor:pointer;color:#8795a2;font-size:20px}
 .co-b{padding:14px 17px}
 .co-est{font-size:10px;color:#9a8a5a;background:#1a1507;border:1px solid #3a2f12;border-radius:6px;padding:4px 8px;margin-bottom:12px;display:inline-block}
+.co-merc{border:1px solid #1d3a2a;background:#07140d;border-radius:11px;padding:11px 14px;margin-bottom:12px}
+.co-merc .co-mt{font-size:11px;font-weight:800;color:#6fe0a8;letter-spacing:.3px;margin-bottom:7px}
+.co-merc .co-mg{display:flex;gap:9px;flex-wrap:wrap}
+.co-merc .co-mc{background:#0a1f14;border:1px solid #16402b;border-radius:9px;padding:6px 11px}
+.co-merc .co-mc .co-mv{font-size:16px;font-weight:800;color:#d8ffec}
+.co-merc .co-mc .co-ml{font-size:9.5px;color:#6e8f7d;margin-top:1px}
+.co-merc .co-mn{font-size:9.5px;color:#5c7a68;margin-top:7px}
+.co-merc.off{border-color:#2a2408;background:#140f03}
+.co-merc.off .co-mt{color:#c99a4a}
+.co-merc.off .co-mn{color:#8a6f3a}
 .co-bud{border:1px solid #1d2630;border-radius:12px;padding:12px 14px;margin-bottom:14px;background:#0a0f16}
 .co-bl{display:flex;justify-content:space-between;font-size:12px;color:#cdd8e2;margin-bottom:6px}
 .co-bl b{color:#fff}
@@ -104,7 +114,28 @@ table.co-t{width:100%;border-collapse:collapse;font-size:11.5px}
     var budget = costs.monthly_budget_usd || 0, spend = costs.spend_for_budget_usd || 0;
     var pct = budget > 0 ? (spend / budget * 100) : 0;
     var lbl = costs.spend_is_actual ? "actual" : "estimate";
-    var html = '<div class="co-est">⚠ Estimate-based (no live billing feed). Set budget.actual_month_usd in cost_config.json for real figures.</div>';
+    var html = "";
+
+    // live finances strip — Mercury (read-only)
+    var mc = costs.mercury || { ok: false };
+    if (mc.ok) {
+      var asOf = mc.as_of ? new Date(mc.as_of).toLocaleTimeString() : "";
+      html += '<div class="co-merc"><div class="co-mt">LIVE FINANCES — MERCURY (READ-ONLY)</div>' +
+        '<div class="co-mg">' +
+          '<div class="co-mc"><div class="co-mv">$' + (mc.total_balance_usd != null ? mc.total_balance_usd.toLocaleString() : "—") + '</div><div class="co-ml">Bank balance</div></div>' +
+          '<div class="co-mc"><div class="co-mv">$' + (mc.mtd_spend_usd != null ? mc.mtd_spend_usd.toLocaleString() : "—") + '</div><div class="co-ml">Spend (month-to-date)</div></div>' +
+          '<div class="co-mc"><div class="co-mv">$' + (mc.mtd_inflow_usd != null ? mc.mtd_inflow_usd.toLocaleString() : "—") + '</div><div class="co-ml">Inflow (MTD)</div></div>' +
+        '</div>' +
+        '<div class="co-mn">as of ' + esc(asOf) + (mc.cached ? ' (cached)' : '') + ' · ' + (mc.accounts ? mc.accounts.length + ' accounts · ' : '') + 'read-only' +
+          (mc.partial ? ' · ' + esc(mc.partial) : '') + '</div></div>';
+    } else {
+      html += '<div class="co-merc off"><div class="co-mt">LIVE FINANCES — MERCURY</div>' +
+        '<div class="co-mn">Mercury not connected / unavailable — showing estimates.</div></div>';
+    }
+
+    html += '<div class="co-est">' + (costs.spend_source === "mercury"
+      ? '✓ Budget tracked against REAL Mercury spend. Idea costs below remain estimates.'
+      : '⚠ Estimate-based (no live billing feed). Set budget.actual_month_usd in cost_config.json or connect Mercury for real figures.') + '</div>';
 
     // budget meter
     html += '<div class="co-bud"><div class="co-bl"><span>Monthly spend (' + lbl + ')</span>' +

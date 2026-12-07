@@ -206,7 +206,24 @@ def cost_overview():
 
     b = cfg.get("budget", {})
     actual = b.get("actual_month_usd")
+    # default: config override > estimate
     spend_for_budget = float(actual) if actual not in (None, "") else _round(total, 2)
+    spend_is_actual = actual not in (None, "")
+    spend_source = "config_actual" if spend_is_actual else "estimate"
+
+    # REAL financials overlay — Mercury (read-only). Additive: never breaks the
+    # estimate path. When Mercury is live, its MTD spend becomes the budget basis.
+    mercury = {"ok": False, "error": "mercury feed unavailable"}
+    try:
+        import mercury_feed
+        mercury = mercury_feed.get_mercury_finance()
+    except Exception as e:
+        mercury = {"ok": False, "error": f"mercury import/err: {str(e)[:80]}"}
+    if mercury.get("ok"):
+        spend_for_budget = _round(mercury.get("mtd_spend_usd", 0.0), 2)
+        spend_is_actual = True
+        spend_source = "mercury"
+
     return {
         "ideas": rows,
         "total_est_spend_usd": _round(total, 2),
@@ -217,8 +234,10 @@ def cost_overview():
         "count": len(rows),
         "monthly_budget_usd": b.get("monthly_budget_usd"),
         "spend_for_budget_usd": spend_for_budget,
-        "spend_is_actual": actual not in (None, ""),
-        "estimate_based": True,
+        "spend_is_actual": spend_is_actual,
+        "spend_source": spend_source,
+        "mercury": mercury,
+        "estimate_based": not spend_is_actual,
         "generated": _iso(),
     }
 
