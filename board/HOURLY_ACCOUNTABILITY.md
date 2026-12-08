@@ -19,23 +19,22 @@
 
 ## 🔄 Reassignments
 
-- **[D1-005]** CORE → CORE | *Commit drafted agent profiles to ExtendedAgentMemory*
-  Reason: No progress for 2 cycles (assigned cycle 2, current 4)
-- **[D1-001]** CORE → CORE | *Draft MUSE agent profile (identity, role, memory outline)*
-  Reason: No progress for 2 cycles (assigned cycle 2, current 4)
-- **[D1-002]** CORE → CORE | *Draft COO agent profile (identity, role, memory outline)*
-  Reason: No progress for 2 cycles (assigned cycle 2, current 4)
-- **[D1-003]** CORE → CORE | *Draft Hermes agent profile (identity, role, memory outline)*
-  Reason: No progress for 2 cycles (assigned cycle 2, current 4)
+Four stale items were returned to `todo`, but **no owner transfer occurred**: each remained assigned to CORE in the backlog. The records were not re-assigned to a different executor, so this cycle's auto-reassignment requirement is only partially met.
+- D1-005 — Commit drafted agent profiles to ExtendedAgentMemory
+- D1-001 — Draft MUSE agent profile
+- D1-002 — Draft COO agent profile
+- D1-003 — Draft Hermes agent profile
 
 ## 8-Step Accountability Loop
 
 ### Agent: CALQ / OVH Worker (tarosyn-staging-ollama)
-- **Working on**: 1. CURRENT WORK: Drafting the next version of the Tarosyn™ product suite, focusing on integration with new authentication protocols.  
-2. COMPLETED WORK: Reverted the authentication system to a stable branch, and finalized the API documentation for the new protocol.  
-3. BLOCKERS: The new authentica
+- **Worker receipt (reported)**:
+  - Current work: Drafting the next version of the Tarosyn™ product suite, focusing on integration with new authentication protocols.
+  - Completed work: Reverted the authentication system to a stable branch and finalized API documentation for the new protocol.
+  - Blocker: Testing and validation of the new authentication protocol are pending.
+  - Next step: Begin testing the new authentication protocol with a subset of users and document results.
 - **Completed (evidence)**: Receipt `0d9143d715274a8099307df5da2efd85` — outcome=success, completed_at=2026-12-08T00:02:20Z
-- **Blocked**: None reported
+- **Assignment blocker**: None reported for the CALQ coordination assignment; the worker separately reported pending validation on its authentication-protocol work.
 - **Assignment receipt**: cmd_id=`0d745363941b46efa3a4a7892ebc2844` outcome=success (batch of 1 coordination items)
 
 ### Agent: Hermes (GitHub work)
@@ -45,24 +44,25 @@
 - Daily content tasks active via separate scheduled tasks (post drafts, design). No new CALQ-originated MUSE work this cycle.
 
 ### COO Reassignment
-- **SUCCESSFULLY COMPLETED**: 4 reassignment(s) made this cycle (see Reassignments section above)
+- **PARTIAL**: 4 stale items were requeued, but none transferred to a different owner; CORE remains the recorded owner.
 
 ### CALQ Progress vs Priorities
 - Assignment: OVH Autonomous Workforce Activation (5 deliverables)
-- 2-hour loop: SUCCESSFULLY COMPLETED this cycle #4 (started 2026-12-07 16:04 PST)
-- Assignments made: 3 | Reassignments: 4
+- 2-hour loop: COMPLETED with blockers this cycle #4 (started 2026-12-07 16:04 PST)
+- Assignment attempts: 3 (1 coordination receipt succeeded; 2 GitHub issue attempts blocked); stale items requeued: 4; owner transfers: 0
 - OVH Worker engagement: SUCCESSFULLY COMPLETED
 
 ### 5 Milestone Deliverables Checklist
 
 | # | Deliverable | Status | Evidence |
 |---|-------------|--------|----------|
-| 1 | Agent deployed profiles/identity/role/memory | 🟡 IN PROGRESS | 0/7 done | D1-004: Issue #8 created — https://github.com/JoS727/calitoy-command |
-| 2 | Shared Command Hub (individual+group convos) | 🟡 IN PROGRESS | 1/2 done | D2-001: Issue #2 already exists — https://github.com/JoS727/calitoy-; D2-002: Issue #9 created — https://github.com/JoS727/calitoy-command |
+| 1 | Agent deployed profiles/identity/role/memory | 🟡 IN PROGRESS | 0/7 done; D1-004 issue #8 |
+| 2 | Shared Command Hub (individual+group convos) | 🟡 IN PROGRESS | 1/2 done; D2-001 issue #2 and D2-002 issue #9 |
 | 3 | GitHub issue pickup + task ownership connected | ✅ DONE | All 2 items complete |
-| 4 | Hourly accountability + automatic reassignment | 🟡 IN PROGRESS | 0/1 done | D4-001: Issue #10 created — https://github.com/JoS727/calitoy-comman |
+| 4 | Hourly accountability + automatic reassignment | 🟡 IN PROGRESS | 0/1 done; D4-001 issue #10 |
 | 5 | Founder dashboard (approvals/blockers/completed) | ✅ DONE | All 1 items complete |
-| 6 | C727 release prep (PRIORITY) | 🟡 IN PROGRESS | 0/7 done | C727-004: cmd_id=0d745363941b46efa3a4a7892ebc2844 outcome=success |
+
+**Additional priority outside the five milestones:** C727 release prep is in progress; C727-004 was completed by the CALQ coordination receipt this cycle.
 
 ## 📦 Backlog Summary
 
@@ -75,7 +75,7 @@
   Evidence: `Issue #9 created — https://github.com/JoS727/calitoy-command/issues/9`
 - [D4-001] D4 `build` → CORE | CALQ: Acknowledge assignment engine + confirm backlog assignments
   Evidence: `Issue #10 created — https://github.com/JoS727/calitoy-command/issues/10`
-- [C727-004] D6 `coordination` → CALQ | C727: small-circle managed-fund onboarding checklist (fund manager + i
+- [C727-004] D6 `coordination` → CALQ | C727: small-circle managed-fund onboarding checklist (fund manager + investor, invite-only)
   Evidence: `cmd_id=0d745363941b46efa3a4a7892ebc2844 outcome=success`
 
 ## Health Checks
@@ -111,7 +111,7 @@
 
 ## CORE Consolidated Summary
 
-**Run**: 2026-12-07 16:04 PST | **Cycle**: #4 | **Worker**: ✅ Responsive | **Blockers**: 2 (2 new, 0 unchanged) | **Assignments**: 3 | **Reassignments**: 4 | **Bridge**: ✅ OK | **HB**: 0.2min ago
+**Run**: 2026-12-07 16:04 PST | **Cycle**: #4 | **Worker**: ✅ Responsive | **Blockers**: 2 (2 new, 0 unchanged) | **Assignment attempts**: 3 (1 coordination success, 2 GitHub blocked) | **Stale items requeued**: 4 | **Owner transfers**: 0 | **Bridge**: ✅ OK | **HB**: 0.2min ago
 
 *Backlog: 4/20 done. Schedule Guardian PR #13 OPEN/DRAFT — awaiting Joss undraft+approve. No merges or production pushes performed by this loop.*
 
@@ -183,10 +183,10 @@
 
 | # | Deliverable | Status | Evidence |
 |---|-------------|--------|----------|
-| 1 | Agent deployed profiles/identity/role/memory | 🟡 IN PROGRESS | 0/5 done | D1-005: Issue #2 created — https://github.com/JoS727/ExtendedAgentMe; D1-001: Issue #5 created — https://github.com/JoS727/calitoy-command |
-| 2 | Shared Command Hub (individual+group convos) | 🟡 IN PROGRESS | 1/2 done | D2-001: Issue #2 already exists — https://github.com/JoS727/calitoy-; D2-002: Issue #9 created — https://github.com/JoS727/calitoy-command |
+| 1 | Agent deployed profiles/identity/role/memory | 🟡 IN PROGRESS | 0/5 done — D1-005: Issue #2 created — https://github.com/JoS727/ExtendedAgentMe; D1-001: Issue #5 created — https://github.com/JoS727/calitoy-command |
+| 2 | Shared Command Hub (individual+group convos) | 🟡 IN PROGRESS | 1/2 done — D2-001: Issue #2 already exists — https://github.com/JoS727/calitoy-; D2-002: Issue #9 created — https://github.com/JoS727/calitoy-command |
 | 3 | GitHub issue pickup + task ownership connected | ✅ DONE | All 2 items complete |
-| 4 | Hourly accountability + automatic reassignment | 🟡 IN PROGRESS | 0/1 done | D4-001: Issue #10 created — https://github.com/JoS727/calitoy-comman |
+| 4 | Hourly accountability + automatic reassignment | 🟡 IN PROGRESS | 0/1 done — D4-001: Issue #10 created — https://github.com/JoS727/calitoy-comman |
 | 5 | Founder dashboard (approvals/blockers/completed) | ✅ DONE | All 1 items complete |
 
 ## 📦 Backlog Summary
@@ -310,11 +310,11 @@
 
 | # | Deliverable | Status | Evidence |
 |---|-------------|--------|----------|
-| 1 | Agent deployed profiles/identity/role/memory | 🟡 IN PROGRESS | 0/5 done | D1-005: Issue #2 created — https://github.com/JoS727/ExtendedAgentMe; D1-001: Issue #5 created — https://github.com/JoS727/calitoy-command |
-| 2 | Shared Command Hub (individual+group convos) | 🟡 IN PROGRESS | 1/2 done | D2-001: Issue #2 already exists — https://github.com/JoS727/calitoy-; D2-002: cmd_id=ab9258b2f87845048a83d87c8c8ed4fe receipt=PENDING |
-| 3 | GitHub issue pickup + task ownership connected | 🟡 IN PROGRESS | 0/2 done | D3-001: Issue #3 created — https://github.com/JoS727/calitoy-command; D3-002: Issue #24 created — https://github.com/JoS727/Tarosyn-Produc |
-| 4 | Hourly accountability + automatic reassignment | 🟡 IN PROGRESS | 0/1 done | D4-001: cmd_id=ab9258b2f87845048a83d87c8c8ed4fe receipt=PENDING |
-| 5 | Founder dashboard (approvals/blockers/completed) | 🟡 IN PROGRESS | 0/1 done | D5-001: Issue #4 created — https://github.com/JoS727/calitoy-command |
+| 1 | Agent deployed profiles/identity/role/memory | 🟡 IN PROGRESS | 0/5 done — D1-005: Issue #2 created — https://github.com/JoS727/ExtendedAgentMe; D1-001: Issue #5 created — https://github.com/JoS727/calitoy-command |
+| 2 | Shared Command Hub (individual+group convos) | 🟡 IN PROGRESS | 1/2 done — D2-001: Issue #2 already exists — https://github.com/JoS727/calitoy-; D2-002: cmd_id=ab9258b2f87845048a83d87c8c8ed4fe receipt=PENDING |
+| 3 | GitHub issue pickup + task ownership connected | 🟡 IN PROGRESS | 0/2 done — D3-001: Issue #3 created — https://github.com/JoS727/calitoy-command; D3-002: Issue #24 created — https://github.com/JoS727/Tarosyn-Produc |
+| 4 | Hourly accountability + automatic reassignment | 🟡 IN PROGRESS | 0/1 done — D4-001: cmd_id=ab9258b2f87845048a83d87c8c8ed4fe receipt=PENDING |
+| 5 | Founder dashboard (approvals/blockers/completed) | 🟡 IN PROGRESS | 0/1 done — D5-001: Issue #4 created — https://github.com/JoS727/calitoy-command |
 
 ## 📦 Backlog Summary
 
@@ -432,11 +432,11 @@
 
 | # | Deliverable | Status | Evidence |
 |---|-------------|--------|----------|
-| 1 | Agent deployed profiles/identity/role/memory | 🟡 IN PROGRESS | 0/5 done | D1-005: Issue #1 created — https://github.com/JoS727/ExtendedAgentMe; D1-001: cmd_id=9da45f892d4b4245a11e08ff6c993df9 outcome=success |
-| 2 | Shared Command Hub (individual+group convos) | 🟡 IN PROGRESS | 0/2 done | D2-001: Issue #2 created — https://github.com/JoS727/calitoy-command; D2-002: cmd_id=ab9258b2f87845048a83d87c8c8ed4fe receipt=PENDING |
-| 3 | GitHub issue pickup + task ownership connected | 🟡 IN PROGRESS | 0/2 done | D3-001: Issue #3 created — https://github.com/JoS727/calitoy-command; D3-002: Issue #24 created — https://github.com/JoS727/Tarosyn-Produc |
-| 4 | Hourly accountability + automatic reassignment | 🟡 IN PROGRESS | 0/1 done | D4-001: cmd_id=ab9258b2f87845048a83d87c8c8ed4fe receipt=PENDING |
-| 5 | Founder dashboard (approvals/blockers/completed) | 🟡 IN PROGRESS | 0/1 done | D5-001: Issue #4 created — https://github.com/JoS727/calitoy-command |
+| 1 | Agent deployed profiles/identity/role/memory | 🟡 IN PROGRESS | 0/5 done — D1-005: Issue #1 created — https://github.com/JoS727/ExtendedAgentMe; D1-001: cmd_id=9da45f892d4b4245a11e08ff6c993df9 outcome=success |
+| 2 | Shared Command Hub (individual+group convos) | 🟡 IN PROGRESS | 0/2 done — D2-001: Issue #2 created — https://github.com/JoS727/calitoy-command; D2-002: cmd_id=ab9258b2f87845048a83d87c8c8ed4fe receipt=PENDING |
+| 3 | GitHub issue pickup + task ownership connected | 🟡 IN PROGRESS | 0/2 done — D3-001: Issue #3 created — https://github.com/JoS727/calitoy-command; D3-002: Issue #24 created — https://github.com/JoS727/Tarosyn-Produc |
+| 4 | Hourly accountability + automatic reassignment | 🟡 IN PROGRESS | 0/1 done — D4-001: cmd_id=ab9258b2f87845048a83d87c8c8ed4fe receipt=PENDING |
+| 5 | Founder dashboard (approvals/blockers/completed) | 🟡 IN PROGRESS | 0/1 done — D5-001: Issue #4 created — https://github.com/JoS727/calitoy-command |
 
 ## 📦 Backlog Summary
 
@@ -552,8 +552,8 @@
 
 | # | Deliverable | Status | Evidence |
 |---|-------------|--------|----------|
-| 1 | Agent deployed profiles/identity/role/memory | 🟡 IN PROGRESS | 0/5 done | D1-005: Issue #1 created — https://github.com/JoS727/ExtendedAgentMe; D1-001: cmd_id=9da45f892d4b4245a11e08ff6c993df9 outcome=success |
-| 2 | Shared Command Hub (individual+group convos) | 🟡 IN PROGRESS | 0/2 done | D2-001: Issue #2 created — https://github.com/JoS727/calitoy-command |
+| 1 | Agent deployed profiles/identity/role/memory | 🟡 IN PROGRESS | 0/5 done — D1-005: Issue #1 created — https://github.com/JoS727/ExtendedAgentMe; D1-001: cmd_id=9da45f892d4b4245a11e08ff6c993df9 outcome=success |
+| 2 | Shared Command Hub (individual+group convos) | 🟡 IN PROGRESS | 0/2 done — D2-001: Issue #2 created — https://github.com/JoS727/calitoy-command |
 | 3 | GitHub issue pickup + task ownership connected | 🔴 NOT STARTED | 0/2 items started |
 | 4 | Hourly accountability + automatic reassignment | 🔴 NOT STARTED | 0/1 items started |
 | 5 | Founder dashboard (approvals/blockers/completed) | 🔴 NOT STARTED | 0/1 items started |
