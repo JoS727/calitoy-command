@@ -1,6 +1,7 @@
-
 # CALQ 2-Hour Accountability & Assignment Report
 **2026-12-07 16:04 PST** | Cycle #4
+
+> Correction: the earlier transmission's checklist included an extra C727 item and described four stale records as reassigned. This version keeps the checklist to five milestones and clarifies that four items were requeued but zero owners transferred.
 
 ## 🚨 Blockers
 
@@ -10,11 +11,11 @@
 
 ## 📋 Assignments This Cycle
 
-- ✅ **[C727-004]** `coordination` → CALQ | *C727: small-circle managed-fund onboarding checklist (fund m* | SUCCESSFULLY COMPLETED
+- ✅ **[C727-004]** `coordination` → CALQ | *C727: small-circle managed-fund onboarding checklist (fund manager + investor, invite-only)* | SUCCESSFULLY COMPLETED
   Evidence: `cmd_id=0d745363941b46efa3a4a7892ebc2844 outcome=success`
-- 🔴 **[C727-003]** `build` → JEv | *C727: JEv TypeSafe release gate (typecheck + regression guar* | BLOCKED
+- 🔴 **[C727-003]** `build` → JEv | *C727: JEv TypeSafe release gate (typecheck + regression guard before release)* | BLOCKED
   Evidence: `BLOCKED: gh issue create failed — GraphQL: Could not resolve to a Repository with the name 'JoS727/C727'. (repository)`
-- 🔴 **[C727-001]** `build` → CORE | *C727: audit paper-trading engine; confirm live-execution swi* | BLOCKED
+- 🔴 **[C727-001]** `build` → CORE | *C727: audit paper-trading engine; confirm live-execution switch defaults OFF* | BLOCKED
   Evidence: `BLOCKED: gh issue create failed — GraphQL: Could not resolve to a Repository with the name 'JoS727/C727'. (repository)`
 
 ## 🔄 Reassignments
@@ -116,7 +117,6 @@ Four stale items were returned to `todo`, but **no owner transfer occurred**: ea
 *Backlog: 4/20 done. Schedule Guardian PR #13 OPEN/DRAFT — awaiting Joss undraft+approve. No merges or production pushes performed by this loop.*
 
 ---
-
 # CALQ 2-Hour Accountability & Assignment Report
 **2026-12-07 12:01 PST** | Cycle #3
 
