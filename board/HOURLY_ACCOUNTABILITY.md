@@ -1,7 +1,7 @@
 # CALQ 2-Hour Accountability & Assignment Report
 **2026-12-07 16:04 PST** | Cycle #4
 
-> Correction: the earlier transmission's checklist included an extra C727 item and described four stale records as reassigned. This version keeps the checklist to five milestones and clarifies that four items were requeued but zero owners transferred.
+> Correction: this version keeps the checklist to five milestones, clarifies that four stale records were requeued but zero owners transferred, and updates PR #13 to its current merged state (with a failing post-merge Unit-Suite Workflow Guard).
 
 ## 🚨 Blockers
 
@@ -94,8 +94,9 @@ Four stale items were returned to `todo`, but **no owner transfer occurred**: ea
 - PR #19 OPEN: Prevent accidental navigation from the profile avatar menu
 - PR #17 OPEN [DRAFT]: fix(iap): seed values without opening unconfirmed store SKUs
 - PR #16 OPEN [DRAFT]: chore(ios): App Store 1.1 build prep (build 2 + build 3)
-- CI: 🔴 Run #47925997494 — failure (Unit-Suite Workflow Guard) head=5af77277af
-- Issue #24: PR #13 Schedule Guardian needs Joss undraft + approve
+- PR #13 MERGED (2026-12-07 21:42:52 UTC): schedule-guardian/daily-manifest; head `8a10c871beb8ba7b23d0790d789fea7611d0a3a1`, merge `5af77277af1d93cffc91bc5a1d658542bfb6dc65`.
+- PR #13 checks: `guardian-regression` and `tsc --noEmit` succeeded; multiple repository checks failed. Post-merge Unit-Suite Workflow Guard failed on the merge commit: https://github.com/JoS727/Tarosyn-Production/actions/runs/47925997494
+- Issue #24 remains OPEN but is stale: its request to undraft/approve PR #13 is superseded by the merge: https://github.com/JoS727/Tarosyn-Production/issues/24
 - Issue #23: iPhone horoscope: anchor bottom navigation and resize the clipped Cancer heading
 - Issue #22: iPhone horoscope: anchor bottom navigation and resize the clipped Cancer heading
 
@@ -114,7 +115,7 @@ Four stale items were returned to `todo`, but **no owner transfer occurred**: ea
 
 **Run**: 2026-12-07 16:04 PST | **Cycle**: #4 | **Worker**: ✅ Responsive | **Blockers**: 2 (2 new, 0 unchanged) | **Assignment attempts**: 3 (1 coordination success, 2 GitHub blocked) | **Stale items requeued**: 4 | **Owner transfers**: 0 | **Bridge**: ✅ OK | **HB**: 0.2min ago
 
-*Backlog: 4/20 done. Schedule Guardian PR #13 OPEN/DRAFT — awaiting Joss undraft+approve. No merges or production pushes performed by this loop.*
+*Backlog: 4/20 done. Schedule Guardian PR #13 is merged (head 8a10c871…; merge 5af77277…), but the Unit-Suite Workflow Guard failed after merge. The loop did not merge or push to Tarosyn-Production.*
 
 ---
 # CALQ 2-Hour Accountability & Assignment Report
