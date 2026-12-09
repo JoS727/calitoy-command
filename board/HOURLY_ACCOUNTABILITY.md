@@ -1,5 +1,109 @@
 
 # CALQ 2-Hour Accountability & Assignment Report
+**2026-12-09 00:03 PST** | Cycle #12
+
+## 🚨 Blockers
+
+🔴 NEW BLOCKER [dbc73fccdc25] **Assignment Error**: C727-003: gh issue create on JoS727/C727 failed: GraphQL: Could not resolve to a Repository with the name 'JoS727/C727'. (repository)
+🔴 NEW BLOCKER [424a19affe98] **Assignment Error**: C727-001: gh issue create on JoS727/C727 failed: GraphQL: Could not resolve to a Repository with the name 'JoS727/C727'. (repository)
+
+
+## 📋 Assignments This Cycle
+
+- 🔴 **[C727-003]** `build` → JEv | *C727: JEv TypeSafe release gate (typecheck + regression guar* | BLOCKED
+  Evidence: `BLOCKED: gh issue create failed — GraphQL: Could not resolve to a Repository with the name 'JoS727/C727'. (repository)`
+- ✅ **[C727-004]** `build` → CORE | *C727: small-circle managed-fund onboarding checklist (fund m* | SUCCESSFULLY COMPLETED
+  Evidence: `Issue #15 created — https://github.com/JoS727/calitoy-command/issues/15`
+- 🔴 **[C727-001]** `build` → CORE | *C727: audit paper-trading engine; confirm live-execution swi* | BLOCKED
+  Evidence: `BLOCKED: gh issue create failed — GraphQL: Could not resolve to a Repository with the name 'JoS727/C727'. (repository)`
+
+## 🔄 Reassignments
+
+- **[C727-004]** CORE → CORE | *C727: small-circle managed-fund onboarding checklist (fund m*
+  Reason: No progress for 2 cycles (assigned cycle 10, current 12)
+
+## 8-Step Accountability Loop
+
+### Agent: CALQ / OVH Worker (tarosyn-staging-ollama)
+- **Working on**: 1. CURRENT WORK: Drafting the next version of the Calitoy Core platform, focusing on integration with the new AI-driven content generation engine.  
+2. COMPLETED WORK: Signed and executed the non-disclosure agreement with the AI vendor, and completed the initial integration tests for the content gen
+- **Completed (evidence)**: Receipt `47bf5939cb134c4fb3d0cefba12ffd62` — outcome=success, completed_at=2026-12-09T08:02:51Z
+- **Blocked**: None reported
+
+### Agent: Hermes (GitHub work)
+- **Working on**: No Hermes-eligible PRs (non-draft + CI passing) found
+
+### Agent: MUSE (Creative)
+- Daily content tasks active via separate scheduled tasks (post drafts, design). No new CALQ-originated MUSE work this cycle.
+
+### COO Reassignment
+- **SUCCESSFULLY COMPLETED**: 1 reassignment(s) made this cycle (see Reassignments section above)
+
+### CALQ Progress vs Priorities
+- Assignment: OVH Autonomous Workforce Activation (5 deliverables)
+- 2-hour loop: SUCCESSFULLY COMPLETED this cycle #12 (started 2026-12-09 00:03 PST)
+- Assignments made: 3 | Reassignments: 1
+- OVH Worker engagement: SUCCESSFULLY COMPLETED
+
+### 5 Milestone Deliverables Checklist
+
+| # | Deliverable | Status | Evidence |
+|---|-------------|--------|----------|
+| 1 | Agent deployed profiles/identity/role/memory | 🔴 NOT STARTED | 0/7 items started |
+| 2 | Shared Command Hub (individual+group convos) | ✅ DONE | All 2 items complete |
+| 3 | GitHub issue pickup + task ownership connected | ✅ DONE | All 2 items complete |
+| 4 | Hourly accountability + automatic reassignment | 🔴 NOT STARTED | 0/1 items started |
+| 5 | Founder dashboard (approvals/blockers/completed) | ✅ DONE | All 1 items complete |
+| 6 | C727 release prep (PRIORITY) | 🟡 IN PROGRESS | 0/7 done | C727-004: Issue #15 created — https://github.com/JoS727/calitoy-comman |
+
+## 📦 Backlog Summary
+
+**Total**: 20 items | ✅ Done: 5 | 🔄 Active: 1 | 📋 Todo: 12 | 🔴 Blocked: 2
+
+**Active items:**
+- [C727-004] D6 `build` → CORE | C727: small-circle managed-fund onboarding checklist (fund manager + i
+  Evidence: `Issue #15 created — https://github.com/JoS727/calitoy-command/issues/15`
+
+## Health Checks
+
+- ✅ **CALQ Bridge /health** (SUCCESSFULLY COMPLETED): status=200 body={"status": "ok", "token_configured": true}
+- ✅ **OVH Worker Heartbeat Recency** (SUCCESSFULLY COMPLETED): Latest heartbeat 0.3min ago
+- ✅ **systemd calq-bridge** (SUCCESSFULLY COMPLETED): is-active=active
+- ✅ **Recent Failed Receipts** (SUCCESSFULLY COMPLETED): No failed receipts in last 50 lines
+
+## GitHub Pulse
+
+### Tarosyn-Production
+- PR #26 OPEN: Fix signup abuse config test initialization in CI
+- PR #21 OPEN: Tarosyn membership, Kuu$ shop and iPhone Duo responsive screens
+- PR #20 OPEN [DRAFT]: Fix Tarosyn’s iPad launch crash and placeholder icons
+- PR #19 OPEN: Prevent accidental navigation from the profile avatar menu
+- PR #17 OPEN [DRAFT]: fix(iap): seed values without opening unconfirmed store SKUs
+- CI: 🔴 Run #48257066349 —  (Critical Flows Regression) head=39f4257798
+- Issue #23: iPhone horoscope: anchor bottom navigation and resize the clipped Cancer heading
+- Issue #22: iPhone horoscope: anchor bottom navigation and resize the clipped Cancer heading
+- Issue #1: Offline-outbox live smoke failed
+
+### ExtendedAgentMemory
+- No open PRs
+- Issue #2: Commit drafted agent profiles to ExtendedAgentMemory
+- Issue #1: Commit drafted agent profiles to ExtendedAgentMemory
+
+### calitoy-command
+- No open PRs
+- Issue #14: [command] Calq 2 hour cycle
+- Issue #13: C727: small-circle managed-fund onboarding checklist (fund manager + investor, i
+- Issue #12: C727: small-circle managed-fund onboarding checklist (fund manager + investor, i
+
+## CORE Consolidated Summary
+
+**Run**: 2026-12-09 00:03 PST | **Cycle**: #12 | **Worker**: ✅ Responsive | **Blockers**: 2 (2 new, 0 unchanged) | **Assignments**: 3 | **Reassignments**: 1 | **Bridge**: ✅ OK | **HB**: 0.3min ago
+
+*Backlog: 5/20 done. Schedule Guardian PR #13 OPEN/DRAFT — awaiting Joss undraft+approve. No merges or production pushes performed by this loop.*
+
+---
+
+# CALQ 2-Hour Accountability & Assignment Report
 **2026-12-08 20:01 PST** | Cycle #11
 
 ## 🚨 Blockers
@@ -920,97 +1024,6 @@ Four stale items were returned to `todo`, but **no owner transfer occurred**: ea
 - [D2-002] D2 `build` → CORE | CALQ: Document current Command Hub state and gaps
   Evidence: `Issue #9 created — https://github.com/JoS727/calitoy-command/issues/9`
 - [D4-001] D4 `build` → CORE | CALQ: Acknowledge assignment engine + confirm backlog assignments
-  Evidence: `Issue #10 created — https://github.com/JoS727/calitoy-command/issues/10`
-
-## Health Checks
-
-- ✅ **CALQ Bridge /health** (SUCCESSFULLY COMPLETED): status=200 body={"status": "ok", "token_configured": true}
-- ✅ **OVH Worker Heartbeat Recency** (SUCCESSFULLY COMPLETED): Latest heartbeat 0.4min ago
-- ✅ **systemd calq-bridge** (SUCCESSFULLY COMPLETED): is-active=active
-- ✅ **Recent Failed Receipts** (SUCCESSFULLY COMPLETED): No failed receipts in last 50 lines
-
-## GitHub Pulse
-
-### Tarosyn-Production
-- PR #21 OPEN: Tarosyn membership, Kuu$ shop and iPhone Duo responsive screens
-- PR #20 OPEN [DRAFT]: Fix Tarosyn’s iPad launch crash and placeholder icons
-- PR #19 OPEN: Prevent accidental navigation from the profile avatar menu
-- PR #17 OPEN [DRAFT]: fix(iap): seed values without opening unconfirmed store SKUs
-- PR #16 OPEN [DRAFT]: chore(ios): App Store 1.1 build prep (build 2 + build 3)
-- CI: 🔴 Run #47874454583 — skipped (Schedule Guardian) head=db1332644a
-- Issue #24: PR #13 Schedule Guardian needs Joss undraft + approve
-- Issue #23: iPhone horoscope: anchor bottom navigation and resize the clipped Cancer heading
-- Issue #22: iPhone horoscope: anchor bottom navigation and resize the clipped Cancer heading
-
-### ExtendedAgentMemory
-- No open PRs
-- Issue #2: Commit drafted agent profiles to ExtendedAgentMemory
-- Issue #1: Commit drafted agent profiles to ExtendedAgentMemory
-
-### calitoy-command
-- No open PRs
-- Issue #7: Draft Hermes agent profile (identity, role, memory outline)
-- Issue #6: Draft COO agent profile (identity, role, memory outline)
-- Issue #5: Draft MUSE agent profile (identity, role, memory outline)
-
-## CORE Consolidated Summary
-
-**Run**: 2026-12-07 12:01 PST | **Cycle**: #3 | **Worker**: ✅ Responsive | **Blockers**: 1 (0 new, 1 unchanged) | **Assignments**: 6 | **Reassignments**: 6 | **Bridge**: ✅ OK | **HB**: 0.4min ago
-
-*Backlog: 4/11 done. Schedule Guardian PR #13 OPEN/DRAFT — awaiting Joss undraft+approve. No merges or production pushes performed by this loop.*
-
----
-
-# CALQ 2-Hour Accountability & Assignment Report
-**2026-12-07 10:01 PST** | Cycle #2
-
-## 🚨 Blockers
-
-**1 unchanged blocker(s)** (not re-announced): [d11e05ef6e8f] PR #13 Schedule Guardian
-
-## 📋 Assignments This Cycle
-
-- ✅ **[D1-005]** `build` → CORE | *Create issue: commit drafted agent profiles to ExtendedAgent* | SUCCESSFULLY COMPLETED
-  Evidence: `Issue #2 created — https://github.com/JoS727/ExtendedAgentMemory/issues/2`
-- ✅ **[D1-001]** `build` → CORE | *Draft MUSE agent profile (identity, role, memory outline)* | SUCCESSFULLY COMPLETED
-  Evidence: `Issue #5 created — https://github.com/JoS727/calitoy-command/issues/5`
-- ✅ **[D1-002]** `build` → CORE | *Draft COO agent profile (identity, role, memory outline)* | SUCCESSFULLY COMPLETED
-  Evidence: `Issue #6 created — https://github.com/JoS727/calitoy-command/issues/6`
-- ✅ **[D1-003]** `build` → CORE | *Draft Hermes agent profile (identity, role, memory outline)* | SUCCESSFULLY COMPLETED
-  Evidence: `Issue #7 created — https://github.com/JoS727/calitoy-command/issues/7`
-- ✅ **[D2-001]** `github` → CORE | *Create issue: add group conversation threads to Command Hub* | SUCCESSFULLY COMPLETED
-  Evidence: `Issue #2 already exists — https://github.com/JoS727/calitoy-command/issues/2`
-
-## 🔄 Reassignments
-
-- **[D1-005]** Hermes → CORE | *Create issue: commit drafted agent profiles to ExtendedAgent*
-  Reason: No progress for 2 cycles (assigned cycle 0, current 2)
-- **[D1-001]** CALQ → CORE | *Draft MUSE agent profile (identity, role, memory outline)*
-  Reason: No progress for 2 cycles (assigned cycle 0, current 2)
-- **[D1-002]** CALQ → CORE | *Draft COO agent profile (identity, role, memory outline)*
-  Reason: No progress for 2 cycles (assigned cycle 0, current 2)
-- **[D1-003]** CALQ → CORE | *Draft Hermes agent profile (identity, role, memory outline)*
-  Reason: No progress for 2 cycles (assigned cycle 0, current 2)
-- **[D2-001]** Hermes → CORE | *Create issue: add group conversation threads to Command Hub*
-  Reason: No progress for 2 cycles (assigned cycle 0, current 2)
-
-## 8-Step Accountability Loop
-
-### Agent: CALQ / OVH Worker (tarosyn-staging-ollama)
-- **Working on**: 1. CURRENT WORK: Drafting the next version of the Tarosyn™ product suite, focusing on integration with new authentication protocols.  
-2. COMPLETED WORK: Created the initial authentication flow for the Tarosyn™ platform, with the implementation of basic token-based authentication.  
-3. BLOCKERS: Nee
-- **Completed (evidence)**: Receipt `54fa0047d4fd45878723687721bdaf86` — outcome=success, completed_at=2026-12-07T18:01:12Z
-- **Blocked**: None reported
-
-### Agent: Hermes (GitHub work)
-- **Working on**: No Hermes-eligible PRs (non-draft + CI passing) found
-  - PR #13 is DRAFT — not eligible until undrafted + CI passes
-
-### Agent: MUSE (Creative)
-- Daily content tasks active via separate scheduled tasks (post drafts, design). No new CALQ-originated MUSE work this cycle.
-
-### COO Reassignment
-- **SUCCESSFULLY COMPLETED**: 5 reassignment(s
+  Evidence: `Issue #10 created — https://github.c
 
 *[older reports trimmed]*
