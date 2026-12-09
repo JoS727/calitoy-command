@@ -1,5 +1,104 @@
 
 # CALQ 2-Hour Accountability & Assignment Report
+**2026-12-08 20:01 PST** | Cycle #11
+
+## 🚨 Blockers
+
+**2 unchanged blocker(s)** (not re-announced): [94fa1f39a62a] Assignment Error, [f98530b6aaf6] Assignment Error
+
+## 📋 Assignments This Cycle
+
+- 🔴 **[C727-003]** `build` → JEv | *C727: JEv TypeSafe release gate (typecheck + regression guar* | BLOCKED
+  Evidence: `BLOCKED: gh issue create failed — GraphQL: Could not resolve to a Repository with the name 'JoS727/C727'. (repository)`
+- 🔴 **[C727-001]** `build` → CORE | *C727: audit paper-trading engine; confirm live-execution swi* | BLOCKED
+  Evidence: `BLOCKED: gh issue create failed — GraphQL: Could not resolve to a Repository with the name 'JoS727/C727'. (repository)`
+
+## 🔄 Reassignments
+
+- No reassignments this cycle.
+
+## 8-Step Accountability Loop
+
+### Agent: CALQ / OVH Worker (tarosyn-staging-ollama)
+- **Working on**: 1. CURRENT WORK: Drafting the next version of the Calitoy Core platform, focusing on integrating the new AI-driven content generation module.  
+2. COMPLETED WORK: Successfully implemented the initial AI content generation prototype, with the first 100 generated articles published to the public site.
+- **Completed (evidence)**: Receipt `e75bfb1376f8403abfc817a8a6943dba` — outcome=success, completed_at=2026-12-09T04:01:06Z
+- **Blocked**: None reported
+
+### Agent: Hermes (GitHub work)
+- **Working on**: No Hermes-eligible PRs (non-draft + CI passing) found
+
+### Agent: MUSE (Creative)
+- Daily content tasks active via separate scheduled tasks (post drafts, design). No new CALQ-originated MUSE work this cycle.
+
+### COO Reassignment
+- No reassignment needed — OVH worker responsive, all items on track
+
+### CALQ Progress vs Priorities
+- Assignment: OVH Autonomous Workforce Activation (5 deliverables)
+- 2-hour loop: SUCCESSFULLY COMPLETED this cycle #11 (started 2026-12-08 20:01 PST)
+- Assignments made: 2 | Reassignments: 0
+- OVH Worker engagement: SUCCESSFULLY COMPLETED
+
+### 5 Milestone Deliverables Checklist
+
+| # | Deliverable | Status | Evidence |
+|---|-------------|--------|----------|
+| 1 | Agent deployed profiles/identity/role/memory | 🔴 NOT STARTED | 0/7 items started |
+| 2 | Shared Command Hub (individual+group convos) | ✅ DONE | All 2 items complete |
+| 3 | GitHub issue pickup + task ownership connected | ✅ DONE | All 2 items complete |
+| 4 | Hourly accountability + automatic reassignment | 🔴 NOT STARTED | 0/1 items started |
+| 5 | Founder dashboard (approvals/blockers/completed) | ✅ DONE | All 1 items complete |
+| 6 | C727 release prep (PRIORITY) | 🟡 IN PROGRESS | 0/7 done | C727-004: Issue #13 created — https://github.com/JoS727/calitoy-comman |
+
+## 📦 Backlog Summary
+
+**Total**: 20 items | ✅ Done: 5 | 🔄 Active: 1 | 📋 Todo: 12 | 🔴 Blocked: 2
+
+**Active items:**
+- [C727-004] D6 `build` → CORE | C727: small-circle managed-fund onboarding checklist (fund manager + i
+  Evidence: `Issue #13 created — https://github.com/JoS727/calitoy-command/issues/13`
+
+## Health Checks
+
+- ✅ **CALQ Bridge /health** (SUCCESSFULLY COMPLETED): status=200 body={"status": "ok", "token_configured": true}
+- ✅ **OVH Worker Heartbeat Recency** (SUCCESSFULLY COMPLETED): Latest heartbeat 0.3min ago
+- ✅ **systemd calq-bridge** (SUCCESSFULLY COMPLETED): is-active=active
+- ✅ **Recent Failed Receipts** (SUCCESSFULLY COMPLETED): No failed receipts in last 50 lines
+
+## GitHub Pulse
+
+### Tarosyn-Production
+- PR #21 OPEN: Tarosyn membership, Kuu$ shop and iPhone Duo responsive screens
+- PR #20 OPEN [DRAFT]: Fix Tarosyn’s iPad launch crash and placeholder icons
+- PR #19 OPEN: Prevent accidental navigation from the profile avatar menu
+- PR #17 OPEN [DRAFT]: fix(iap): seed values without opening unconfirmed store SKUs
+- PR #16 OPEN [DRAFT]: chore(ios): App Store 1.1 build prep (build 2 + build 3)
+- CI: 🔴 Run #48114024811 — skipped (Schedule Guardian) head=5af77277af
+- Issue #24: PR #13 Schedule Guardian needs Joss undraft + approve
+- Issue #23: iPhone horoscope: anchor bottom navigation and resize the clipped Cancer heading
+- Issue #22: iPhone horoscope: anchor bottom navigation and resize the clipped Cancer heading
+
+### ExtendedAgentMemory
+- No open PRs
+- Issue #2: Commit drafted agent profiles to ExtendedAgentMemory
+- Issue #1: Commit drafted agent profiles to ExtendedAgentMemory
+
+### calitoy-command
+- No open PRs
+- Issue #13: C727: small-circle managed-fund onboarding checklist (fund manager + investor, i
+- Issue #12: C727: small-circle managed-fund onboarding checklist (fund manager + investor, i
+- Issue #11: C727: small-circle managed-fund onboarding checklist (fund manager + investor, i
+
+## CORE Consolidated Summary
+
+**Run**: 2026-12-08 20:01 PST | **Cycle**: #11 | **Worker**: ✅ Responsive | **Blockers**: 2 (0 new, 2 unchanged) | **Assignments**: 2 | **Reassignments**: 0 | **Bridge**: ✅ OK | **HB**: 0.3min ago
+
+*Backlog: 5/20 done. Schedule Guardian PR #13 OPEN/DRAFT — awaiting Joss undraft+approve. No merges or production pushes performed by this loop.*
+
+---
+
+# CALQ 2-Hour Accountability & Assignment Report
 **2026-12-08 16:01 PST** | Cycle #10
 
 ## 🚨 Blockers
@@ -912,95 +1011,6 @@ Four stale items were returned to `todo`, but **no owner transfer occurred**: ea
 - Daily content tasks active via separate scheduled tasks (post drafts, design). No new CALQ-originated MUSE work this cycle.
 
 ### COO Reassignment
-- **SUCCESSFULLY COMPLETED**: 5 reassignment(s) made this cycle (see Reassignments section above)
-
-### CALQ Progress vs Priorities
-- Assignment: OVH Autonomous Workforce Activation (5 deliverables)
-- 2-hour loop: SUCCESSFULLY COMPLETED this cycle #2 (started 2026-12-07 10:01 PST)
-- Assignments made: 5 | Reassignments: 5
-- OVH Worker engagement: SUCCESSFULLY COMPLETED
-
-### 5 Milestone Deliverables Checklist
-
-| # | Deliverable | Status | Evidence |
-|---|-------------|--------|----------|
-| 1 | Agent deployed profiles/identity/role/memory | 🟡 IN PROGRESS | 0/5 done — D1-005: Issue #2 created — https://github.com/JoS727/ExtendedAgentMe; D1-001: Issue #5 created — https://github.com/JoS727/calitoy-command |
-| 2 | Shared Command Hub (individual+group convos) | 🟡 IN PROGRESS | 1/2 done — D2-001: Issue #2 already exists — https://github.com/JoS727/calitoy-; D2-002: cmd_id=ab9258b2f87845048a83d87c8c8ed4fe receipt=PENDING |
-| 3 | GitHub issue pickup + task ownership connected | 🟡 IN PROGRESS | 0/2 done — D3-001: Issue #3 created — https://github.com/JoS727/calitoy-command; D3-002: Issue #24 created — https://github.com/JoS727/Tarosyn-Produc |
-| 4 | Hourly accountability + automatic reassignment | 🟡 IN PROGRESS | 0/1 done — D4-001: cmd_id=ab9258b2f87845048a83d87c8c8ed4fe receipt=PENDING |
-| 5 | Founder dashboard (approvals/blockers/completed) | 🟡 IN PROGRESS | 0/1 done — D5-001: Issue #4 created — https://github.com/JoS727/calitoy-command |
-
-## 📦 Backlog Summary
-
-**Total**: 11 items | ✅ Done: 1 | 🔄 Active: 10 | 📋 Todo: 0 | 🔴 Blocked: 0
-
-**Active items:**
-- [D1-005] D1 `build` → CORE | Create issue: commit drafted agent profiles to ExtendedAgentMemory
-  Evidence: `Issue #2 created — https://github.com/JoS727/ExtendedAgentMemory/issues/2`
-- [D1-001] D1 `build` → CORE | Draft MUSE agent profile (identity, role, memory outline)
-  Evidence: `Issue #5 created — https://github.com/JoS727/calitoy-command/issues/5`
-- [D1-002] D1 `build` → CORE | Draft COO agent profile (identity, role, memory outline)
-  Evidence: `Issue #6 created — https://github.com/JoS727/calitoy-command/issues/6`
-- [D1-003] D1 `build` → CORE | Draft Hermes agent profile (identity, role, memory outline)
-  Evidence: `Issue #7 created — https://github.com/JoS727/calitoy-command/issues/7`
-- [D1-004] D1 `coordination` → CALQ | Draft STAMP agent profile (identity, role, memory outline)
-  Evidence: `cmd_id=ab9258b2f87845048a83d87c8c8ed4fe receipt=PENDING`
-- [D2-002] D2 `coordination` → CALQ | CALQ: Document current Command Hub state and gaps
-  Evidence: `cmd_id=ab9258b2f87845048a83d87c8c8ed4fe receipt=PENDING`
-- [D3-001] D3 `github` → CORE | Create issue: wire GitHub issue pickup + task ownership to CALQ loop
-  Evidence: `Issue #3 created — https://github.com/JoS727/calitoy-command/issues/3`
-- [D3-002] D3 `github` → Hermes | Create issue: PR #13 Schedule Guardian needs Joss undraft + approve
-  Evidence: `Issue #24 created — https://github.com/JoS727/Tarosyn-Production/issues/24`
-
-## Health Checks
-
-- ✅ **CALQ Bridge /health** (SUCCESSFULLY COMPLETED): status=200 body={"status": "ok", "token_configured": true}
-- ✅ **OVH Worker Heartbeat Recency** (SUCCESSFULLY COMPLETED): Latest heartbeat 0.4min ago
-- ✅ **systemd calq-bridge** (SUCCESSFULLY COMPLETED): is-active=active
-- ✅ **Recent Failed Receipts** (SUCCESSFULLY COMPLETED): No failed receipts in last 50 lines
-
-## GitHub Pulse
-
-### Tarosyn-Production
-- PR #21 OPEN: Tarosyn membership, Kuu$ shop and iPhone Duo responsive screens
-- PR #20 OPEN [DRAFT]: Fix Tarosyn’s iPad launch crash and placeholder icons
-- PR #19 OPEN: Prevent accidental navigation from the profile avatar menu
-- PR #17 OPEN [DRAFT]: fix(iap): seed values without opening unconfirmed store SKUs
-- PR #16 OPEN [DRAFT]: chore(ios): App Store 1.1 build prep (build 2 + build 3)
-- CI: 🔴 Run #47874454583 — skipped (Schedule Guardian) head=db1332644a
-- Issue #24: Create issue: PR #13 Schedule Guardian needs Joss undraft + approve
-- Issue #23: iPhone horoscope: anchor bottom navigation and resize the clipped Cancer heading
-- Issue #22: iPhone horoscope: anchor bottom navigation and resize the clipped Cancer heading
-
-### ExtendedAgentMemory
-- No open PRs
-- Issue #1: Create issue: commit drafted agent profiles to ExtendedAgentMemory
-
-### calitoy-command
-- No open PRs
-- Issue #4: Create issue: spec and build founder dashboard (awaiting Joss approval)
-- Issue #3: Create issue: wire GitHub issue pickup + task ownership to CALQ loop
-- Issue #2: Create issue: add group conversation threads to Command Hub
-
-## CORE Consolidated Summary
-
-**Run**: 2026-12-07 10:01 PST | **Cycle**: #2 | **Worker**: ✅ Responsive | **Blockers**: 1 (0 new, 1 unchanged) | **Assignments**: 5 | **Reassignments**: 5 | **Bridge**: ✅ OK | **HB**: 0.4min ago
-
-*Backlog: 1/11 done. Schedule Guardian PR #13 OPEN/DRAFT — awaiting Joss undraft+approve. No merges or production pushes performed by this loop.*
-
----
-
-# CALQ 2-Hour Accountability & Assignment Report
-**2026-12-07 08:52 PST** | Cycle #1
-
-## 🚨 Blockers
-
-**1 unchanged blocker(s)** (not re-announced): [d11e05ef6e8f] PR #13 Schedule Guardian
-
-## 📋 Assignments This Cycle
-
-- ⚠️ **[D1-004]** `coordination` → CALQ | *Draft STAMP agent profile (identity, role, memory outline)* | STARTED (receipt pending)
-  Evidence: `cmd_id=ab9258b2f87845048a83d87c8c8ed4fe receipt=PENDING`
-- ⚠️ **[D2-002]** `coordination` → CALQ | *CALQ: Do
+- **SUCCESSFULLY COMPLETED**: 5 reassignment(s
 
 *[older reports trimmed]*
