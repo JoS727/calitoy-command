@@ -34,3 +34,5 @@
 {"ts": "2026-12-11T04:01:24.765418+00:00", "title": "CALQ 4h Cycle #23 2026-12-10 20:01 PST", "summary": "Worker OK | 0 blockers (0 new) | 2 assigned | 0 reassigned | Bridge OK"}
 {"ts": "2026-12-11T12:03:26.760832+00:00", "title": "CALQ 4h Cycle #24 2026-12-11 04:03 PST", "summary": "Worker OK | 0 blockers (0 new) | 2 assigned | 1 reassigned | Bridge OK"}
 {"ts": "2026-12-11T16:01:35.918316+00:00", "title": "CALQ 4h Cycle #25 2026-12-11 08:01 PST", "summary": "Worker OK | 0 blockers (0 new) | 2 assigned | 2 reassigned | Bridge OK"}
+{"title": "Welcome to Main Event", "prompt": "Prioritize getting Tarosyn in both app stores", "targets": ["ovh_team"], "results": {"ovh_team": {"status": "inert", "detail": "OVH channel not configured (set OVH_TEAM_EMAIL or OVH_TEAM_WEBHOOK)"}}, "meta": {"title": "Welcome to Main Event", "owner": "7os2ep7@gmail.com", "via": "access-code"}, "ts": "2026-12-11T19:19:18Z"}
+{"ts": "2026-12-11T20:01:33.376932+00:00", "title": "CALQ 4h Cycle #26 2026-12-11 12:01 PST", "summary": "Worker OK | 0 blockers (0 new) | 2 assigned | 2 reassigned | Bridge OK"}
