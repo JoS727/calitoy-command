@@ -29,6 +29,7 @@ import area_detail
 import server_metrics
 import cost_engine
 import summary_data
+import queue_store
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 
@@ -66,6 +67,12 @@ _SIGN_KEY = hashlib.sha256(
     ("calitoy-command|" + (ACCESS_CODE or "unset") + "|" + OWNER_EMAIL).encode()).digest()
 
 app = Flask(__name__)
+
+# Durable founder queue (calitoy-command #23). Creates the SQLite schema if absent.
+try:
+    queue_store.init_db()
+except Exception as _qe:  # never block app start on queue init
+    app.logger.warning("queue_store init failed: %s", _qe)
 
 
 def _sign(val):
@@ -372,6 +379,231 @@ def api_board():
     if not authed():
         return jsonify({"error": "unauthorized"}), 401
     return jsonify({"entries": list(reversed(board.read_ledger(limit=100)))})
+
+
+# ============================================================================
+#  Durable founder Queue (calitoy-command #23)
+#  Owner-only, CSRF-token guarded, idempotent on request_id. The queue owns
+#  order/priority/lanes/leases; the canonical Core ledger owns task identity.
+# ============================================================================
+def _csrf_token():
+    """Scoped CSRF token bound to the current signed session cookie."""
+    cookie = request.cookies.get("cc_session", "")
+    return hmac.new(_SIGN_KEY, ("csrf|" + cookie).encode(), hashlib.sha256).hexdigest()[:32]
+
+
+def _csrf_ok():
+    sent = request.headers.get("X-CC-CSRF", "")
+    return bool(sent) and hmac.compare_digest(sent, _csrf_token())
+
+
+def _queue_guard():
+    """Return (company, None) or (None, error_response)."""
+    if not authed():
+        return None, (jsonify({"error": "unauthorized"}), 401)
+    if not _csrf_ok():
+        return None, (jsonify({"error": "csrf token missing or invalid"}), 403)
+    data = request.get_json(force=True, silent=True) or {}
+    company = (data.get("company") or request.args.get("company") or "calitoy").lower()
+    if company not in queue_store.COMPANIES:
+        return None, (jsonify({"error": "unknown company"}), 400)
+    return (company, data), None
+
+
+def _qid_guard():
+    if not authed():
+        return None, (jsonify({"error": "unauthorized"}), 401)
+    if not _csrf_ok():
+        return None, (jsonify({"error": "csrf token missing or invalid"}), 403)
+    data = request.get_json(force=True, silent=True) or {}
+    company = (data.get("company") or request.args.get("company") or "calitoy").lower()
+    if company not in queue_store.COMPANIES:
+        return None, (jsonify({"error": "unknown company"}), 400)
+    return (company, data), None
+
+
+@app.route("/api/queue")
+def api_queue():
+    if not authed():
+        return jsonify({"error": "unauthorized"}), 401
+    company = (request.args.get("company") or "calitoy").lower()
+    if company not in queue_store.COMPANIES:
+        return jsonify({"error": "unknown company"}), 400
+    try:
+        view = queue_store.board(company)
+        view["tasks"] = queue_store.list_tasks(
+            company,
+            status=request.args.get("status") or None,
+            priority=request.args.get("priority") or None,
+            q=request.args.get("q") or None)
+        view["csrf"] = _csrf_token()
+        view["lanes_order"] = list(queue_store.LANES)
+        return jsonify(view)
+    except queue_store.QueueError as e:
+        return jsonify({"error": str(e)}), 400
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
+
+
+@app.route("/api/queue/create", methods=["POST"])
+def api_queue_create():
+    g, err = _queue_guard()
+    if err:
+        return err
+    company, data = g
+    try:
+        task = queue_store.create_task(
+            company,
+            data.get("title", ""),
+            data.get("request_id", ""),
+            actor=OWNER_EMAIL or "founder",
+            description=data.get("description", ""),
+            status=data.get("status", "backlog"),
+            priority_class=data.get("priority_class", "P3"),
+            owner=data.get("owner"),
+            due_at=data.get("due_at"),
+            deps=data.get("deps"),
+            canonical_task_id=data.get("canonical_task_id"),
+            source_link=data.get("source_link", ""),
+            capability=data.get("capability"))
+        return jsonify({"ok": True, "task": task})
+    except queue_store.QueueError as e:
+        return jsonify({"error": str(e)}), 400
+
+
+@app.route("/api/queue/<queue_id>/update", methods=["POST"])
+def api_queue_update(queue_id):
+    g, err = _qid_guard()
+    if err:
+        return err
+    company, data = g
+    fields = {k: v for k, v in data.items()
+              if k not in ("company", "request_id", "reason", "expected_version")}
+    try:
+        task = queue_store.update_task(
+            company, queue_id, data.get("request_id", ""),
+            actor=OWNER_EMAIL or "founder", reason=data.get("reason", ""),
+            expected_version=data.get("expected_version"), **fields)
+        return jsonify({"ok": True, "task": task})
+    except queue_store.QueueError as e:
+        return jsonify({"error": str(e)}), 400
+
+
+@app.route("/api/queue/reorder", methods=["POST"])
+def api_queue_reorder():
+    g, err = _queue_guard()
+    if err:
+        return err
+    company, data = g
+    try:
+        out = queue_store.reorder(
+            company, data.get("status", ""), data.get("order") or [],
+            data.get("request_id", ""), actor=OWNER_EMAIL or "founder",
+            reason=data.get("reason", ""))
+        return jsonify({"ok": True, "result": out})
+    except queue_store.QueueError as e:
+        return jsonify({"error": str(e)}), 400
+
+
+@app.route("/api/queue/<queue_id>/transition", methods=["POST"])
+def api_queue_transition(queue_id):
+    g, err = _qid_guard()
+    if err:
+        return err
+    company, data = g
+    try:
+        task = queue_store.transition(
+            company, queue_id, data.get("status", ""), data.get("request_id", ""),
+            actor=OWNER_EMAIL or "founder", reason=data.get("reason", ""))
+        return jsonify({"ok": True, "task": task})
+    except queue_store.QueueError as e:
+        return jsonify({"error": str(e)}), 400
+
+
+@app.route("/api/queue/<queue_id>/archive", methods=["POST"])
+def api_queue_archive(queue_id):
+    g, err = _qid_guard()
+    if err:
+        return err
+    company, data = g
+    try:
+        task = queue_store.set_archived(
+            company, queue_id, bool(data.get("archived", True)), data.get("request_id", ""),
+            actor=OWNER_EMAIL or "founder", reason=data.get("reason", ""))
+        return jsonify({"ok": True, "task": task})
+    except queue_store.QueueError as e:
+        return jsonify({"error": str(e)}), 400
+
+
+@app.route("/api/queue/<queue_id>/audit")
+def api_queue_audit(queue_id):
+    if not authed():
+        return jsonify({"error": "unauthorized"}), 401
+    company = (request.args.get("company") or "calitoy").lower()
+    if company not in queue_store.COMPANIES:
+        return jsonify({"error": "unknown company"}), 400
+    try:
+        return jsonify({"events": queue_store.audit_history(company, queue_id)})
+    except queue_store.QueueError as e:
+        return jsonify({"error": str(e)}), 400
+
+
+@app.route("/api/queue/stop", methods=["POST"])
+def api_queue_stop():
+    g, err = _queue_guard()
+    if err:
+        return err
+    company, data = g
+    try:
+        out = queue_store.emergency_stop(
+            company, bool(data.get("stopped", True)), data.get("request_id", ""),
+            actor=OWNER_EMAIL or "founder", reason=data.get("reason", ""))
+        return jsonify({"ok": True, "control": out})
+    except queue_store.QueueError as e:
+        return jsonify({"error": str(e)}), 400
+
+
+@app.route("/api/queue/claim", methods=["POST"])
+def api_queue_claim():
+    g, err = _queue_guard()
+    if err:
+        return err
+    company, data = g
+    try:
+        task = queue_store.claim(
+            company, data.get("worker", "coo"), data.get("request_id", ""),
+            ack_seconds=int(data.get("ack_seconds", queue_store.DEFAULT_ACK_SECONDS)),
+            lease_seconds=int(data.get("lease_seconds", queue_store.DEFAULT_LEASE_SECONDS)))
+        return jsonify({"ok": True, "task": task})
+    except queue_store.QueueError as e:
+        return jsonify({"error": str(e)}), 400
+
+
+@app.route("/api/queue/<queue_id>/ack", methods=["POST"])
+def api_queue_ack(queue_id):
+    g, err = _qid_guard()
+    if err:
+        return err
+    company, data = g
+    try:
+        out = queue_store.acknowledge(
+            company, queue_id, data.get("worker", ""), data.get("request_id", ""))
+        return jsonify({"ok": True, "lease": out})
+    except queue_store.QueueError as e:
+        return jsonify({"error": str(e)}), 400
+
+
+@app.route("/api/queue/sweep", methods=["POST"])
+def api_queue_sweep():
+    g, err = _queue_guard()
+    if err:
+        return err
+    company, data = g
+    try:
+        out = queue_store.expire_leases(company, data.get("request_id", ""))
+        return jsonify({"ok": True, "recovered": out})
+    except queue_store.QueueError as e:
+        return jsonify({"error": str(e)}), 400
 
 
 # ============================================================================
