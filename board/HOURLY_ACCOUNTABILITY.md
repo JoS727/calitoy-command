@@ -1,5 +1,118 @@
 
 # CALQ 4-Hour Accountability & Assignment Report
+**2026-12-12 12:01 PST** | Cycle #32
+
+## 🚨 Blockers
+
+✅ No active blockers detected this run.
+
+## 📋 Assignments This Cycle
+
+- ✅ **[C727-004]** `build` → CORE | *C727: small-circle managed-fund onboarding checklist (fund m* | SUCCESSFULLY COMPLETED
+  Evidence: `Issue #28 created — https://github.com/JoS727/calitoy-command/issues/28`
+- ✅ **[C727-005]** `build` → CORE | *C727: pre-release QA pass (dark purple/gray/gold, mobile com* | SUCCESSFULLY COMPLETED
+  Evidence: `Issue #15 created — https://github.com/JoS727/C727/issues/15`
+
+## 🔄 Reassignments
+
+- **[C727-004]** CORE → CORE | *C727: small-circle managed-fund onboarding checklist (fund m*
+  Reason: No progress for 2 cycles (assigned cycle 30, current 32)
+- **[C727-005]** CORE → CORE | *C727: pre-release QA pass (dark purple/gray/gold, mobile com*
+  Reason: No progress for 2 cycles (assigned cycle 30, current 32)
+
+## 8-Step Accountability Loop
+
+### Agent: CALQ / OVH Worker (tarosyn-staging-ollama)
+- **Working on**: 1. CURRENT WORK: Drafting the next version of the CALITOY CORE platform, focusing on improving the tarot product's integration with the backend and enhancing the user interface for the Tarosyn™ application.  
+2. COMPLETED WORK: Finalized the TypeScript implementation for the "The Fool" card, complet
+- **Completed (evidence)**: Receipt `e55195e028db43e08a24929d26e8e1d3` — outcome=success, completed_at=2026-12-12T20:01:05Z
+- **Blocked**: None reported
+
+### Agent: Hermes (GitHub work)
+- **Eligible work**: PR #26 in JoS727/Tarosyn-Production — "Fix signup abuse config test initialization in CI" (CI: success)
+- **Eligible work**: PR #21 in JoS727/Tarosyn-Production — "Tarosyn membership, Kuu$ shop and iPhone Duo responsive screens" (CI: success)
+- **Eligible work**: PR #19 in JoS727/Tarosyn-Production — "Prevent accidental navigation from the profile avatar menu" (CI: success)
+- **Eligible work**: PR #25 in JoS727/calitoy-command — "feat(queue): durable founder priority queue in the Monitor" (CI: success)
+- **Status**: STARTED — eligible PRs identified, pending Joss approval to assign
+
+### Agent: MUSE (Creative)
+- Daily content tasks active via separate scheduled tasks (post drafts, design). No new CALQ-originated MUSE work this cycle.
+
+### COO Reassignment
+- **SUCCESSFULLY COMPLETED**: 2 reassignment(s) made this cycle (see Reassignments section above)
+
+### CALQ Progress vs Priorities
+- Assignment: OVH Autonomous Workforce Activation (5 deliverables)
+- 4-hour loop: SUCCESSFULLY COMPLETED this cycle #32 (started 2026-12-12 12:01 PST)
+- Assignments made: 2 | Reassignments: 2
+- OVH Worker engagement: SUCCESSFULLY COMPLETED
+
+### 5 Milestone Deliverables Checklist
+
+| # | Deliverable | Status | Evidence |
+|---|-------------|--------|----------|
+| 1 | Agent deployed profiles/identity/role/memory | 🔴 NOT STARTED | 0/7 items started |
+| 2 | Shared Command Hub (individual+group convos) | ✅ DONE | All 2 items complete |
+| 3 | GitHub issue pickup + task ownership connected | ✅ DONE | All 2 items complete |
+| 4 | Hourly accountability + automatic reassignment | 🔴 NOT STARTED | 0/1 items started |
+| 5 | Founder dashboard (approvals/blockers/completed) | ✅ DONE | All 1 items complete |
+| 6 | C727 release prep (PRIORITY) | 🟡 IN PROGRESS | 1/7 done | C727-002: Issue #3 already exists — https://github.com/JoS727/C727/iss; C727-001: Issue #14 created — https://github.com/JoS727/C727/issues/14; C727-003: Issue #13 created — https://github.com/JoS727/C727/issues/13 |
+
+## 📦 Backlog Summary
+
+**Total**: 20 items | ✅ Done: 6 | 🔄 Active: 4 | 📋 Todo: 8 | 🔴 Blocked: 2
+
+**Active items:**
+- [C727-001] D6 `build` → CORE | C727: audit paper-trading engine; confirm live-execution switch defaul
+  Evidence: `Issue #14 created — https://github.com/JoS727/C727/issues/14`
+- [C727-003] D6 `build` → CORE | C727: JEv TypeSafe release gate (typecheck + regression guard before r
+  Evidence: `Issue #13 created — https://github.com/JoS727/C727/issues/13`
+- [C727-004] D6 `build` → CORE | C727: small-circle managed-fund onboarding checklist (fund manager + i
+  Evidence: `Issue #28 created — https://github.com/JoS727/calitoy-command/issues/28`
+- [C727-005] D6 `build` → CORE | C727: pre-release QA pass (dark purple/gray/gold, mobile companion par
+  Evidence: `Issue #15 created — https://github.com/JoS727/C727/issues/15`
+
+## Health Checks
+
+- ✅ **CALQ Bridge /health** (SUCCESSFULLY COMPLETED): status=200 body={"status": "ok", "token_configured": true}
+- ✅ **OVH Worker Heartbeat Recency** (SUCCESSFULLY COMPLETED): Latest heartbeat 0.3min ago
+- ✅ **systemd calq-bridge** (SUCCESSFULLY COMPLETED): is-active=active
+- ✅ **Recent Failed Receipts** (SUCCESSFULLY COMPLETED): No failed receipts in last 50 lines
+
+## GitHub Pulse
+
+### Tarosyn-Production
+- PR #28 OPEN [DRAFT]: V1 scope: hold deferred areas; preserve all tiers and define beta access
+- PR #26 OPEN: Fix signup abuse config test initialization in CI
+- PR #21 OPEN: Tarosyn membership, Kuu$ shop and iPhone Duo responsive screens
+- PR #20 OPEN [DRAFT]: Fix Tarosyn’s iPad launch crash and placeholder icons
+- PR #19 OPEN: Prevent accidental navigation from the profile avatar menu
+- CI: ✅ Run #48959234477 — success (Zodiac Sign For Birth Date Unit Regression Suite) head=def34d7d28
+- Issue #27: P0: Two-lane rapid development, premium preview access and controlled releases
+- Issue #23: iPhone horoscope: anchor bottom navigation and resize the clipped Cancer heading
+- Issue #22: iPhone horoscope: anchor bottom navigation and resize the clipped Cancer heading
+
+### ExtendedAgentMemory
+- No open PRs
+- Issue #2: Commit drafted agent profiles to ExtendedAgentMemory
+- Issue #1: Commit drafted agent profiles to ExtendedAgentMemory
+
+### calitoy-command
+- PR #25 OPEN: feat(queue): durable founder priority queue in the Monitor
+- CI: ✅ Run #48922694622 — success (Addressing comment on PR #25) head=d10c992a0c
+- Issue #27: C727: small-circle managed-fund onboarding checklist (fund manager + investor, i
+- Issue #26: C727: small-circle managed-fund onboarding checklist (fund manager + investor, i
+- Issue #24: C727: small-circle managed-fund onboarding checklist (fund manager + investor, i
+
+## CORE Consolidated Summary
+
+**Run**: 2026-12-12 12:01 PST | **Cycle**: #32 | **Worker**: ✅ Responsive | **Blockers**: 0 (0 new, 0 unchanged) | **Assignments**: 2 | **Reassignments**: 2 | **Bridge**: ✅ OK | **HB**: 0.3min ago
+
+*Backlog: 6/20 done. Schedule Guardian PR #13 OPEN/DRAFT — awaiting Joss undraft+approve. No merges or production pushes performed by this loop.*
+
+---
+
+# CALQ 4-Hour Accountability & Assignment Report
 **2026-12-12 08:01 PST** | Cycle #31
 
 ## 🚨 Blockers
@@ -922,128 +1035,6 @@
 | # | Deliverable | Status | Evidence |
 |---|-------------|--------|----------|
 | 1 | Agent deployed profiles/identity/role/memory | 🔴 NOT STARTED | 0/7 items started |
-| 2 | Shared Command Hub (individual+group convos) | ✅ DONE | All 2 items complete |
-| 3 | GitHub issue pickup + task ownership connected | ✅ DONE | All 2 items complete |
-| 4 | Hourly accountability + automatic reassignment | 🔴 NOT STARTED | 0/1 items started |
-| 5 | Founder dashboard (approvals/blockers/completed) | ✅ DONE | All 1 items complete |
-| 6 | C727 release prep (PRIORITY) | 🟡 IN PROGRESS | 0/7 done | C727-001: Issue #2 created — https://github.com/JoS727/C727/issues/2; C727-003: Issue #1 created — https://github.com/JoS727/C727/issues/1 |
-
-## 📦 Backlog Summary
-
-**Total**: 20 items | ✅ Done: 5 | 🔄 Active: 3 | 📋 Todo: 10 | 🔴 Blocked: 2
-
-**Active items:**
-- [C727-001] D6 `build` → CORE | C727: audit paper-trading engine; confirm live-execution switch defaul
-  Evidence: `Issue #2 created — https://github.com/JoS727/C727/issues/2`
-- [C727-003] D6 `build` → JEv | C727: JEv TypeSafe release gate (typecheck + regression guard before r
-  Evidence: `Issue #1 created — https://github.com/JoS727/C727/issues/1`
-- [C727-004] D6 `build` → CORE | C727: small-circle managed-fund onboarding checklist (fund manager + i
-  Evidence: `Issue #21 created — https://github.com/JoS727/calitoy-command/issues/21`
-
-## Health Checks
-
-- ✅ **CALQ Bridge /health** (SUCCESSFULLY COMPLETED): status=200 body={"status": "ok", "token_configured": true}
-- ✅ **OVH Worker Heartbeat Recency** (SUCCESSFULLY COMPLETED): Latest heartbeat 0.2min ago
-- ✅ **systemd calq-bridge** (SUCCESSFULLY COMPLETED): is-active=active
-- ✅ **Recent Failed Receipts** (SUCCESSFULLY COMPLETED): No failed receipts in last 50 lines
-
-## GitHub Pulse
-
-### Tarosyn-Production
-- PR #26 OPEN: Fix signup abuse config test initialization in CI
-- PR #21 OPEN: Tarosyn membership, Kuu$ shop and iPhone Duo responsive screens
-- PR #20 OPEN [DRAFT]: Fix Tarosyn’s iPad launch crash and placeholder icons
-- PR #19 OPEN: Prevent accidental navigation from the profile avatar menu
-- PR #17 OPEN [DRAFT]: fix(iap): seed values without opening unconfirmed store SKUs
-- CI: 🔴 Run #48600863779 — skipped (Schedule Guardian) head=8daa5a8861
-- Issue #23: iPhone horoscope: anchor bottom navigation and resize the clipped Cancer heading
-- Issue #22: iPhone horoscope: anchor bottom navigation and resize the clipped Cancer heading
-- Issue #1: Offline-outbox live smoke failed
-
-### ExtendedAgentMemory
-- No open PRs
-- Issue #2: Commit drafted agent profiles to ExtendedAgentMemory
-- Issue #1: Commit drafted agent profiles to ExtendedAgentMemory
-
-### calitoy-command
-- No open PRs
-- Issue #21: C727: small-circle managed-fund onboarding checklist (fund manager + investor, i
-- Issue #20: C727: small-circle managed-fund onboarding checklist (fund manager + investor, i
-- Issue #19: C727: small-circle managed-fund onboarding checklist (fund manager + investor, i
-
-## CORE Consolidated Summary
-
-**Run**: 2026-12-10 20:01 PST | **Cycle**: #23 | **Worker**: ✅ Responsive | **Blockers**: 0 (0 new, 0 unchanged) | **Assignments**: 2 | **Reassignments**: 0 | **Bridge**: ✅ OK | **HB**: 0.2min ago
-
-*Backlog: 5/20 done. Schedule Guardian PR #13 OPEN/DRAFT — awaiting Joss undraft+approve. No merges or production pushes performed by this loop.*
-
----
-
-# CALQ 4-Hour Accountability & Assignment Report
-**2026-12-10 16:01 PST** | Cycle #22
-
-## 🚨 Blockers
-
-**2 unchanged blocker(s)** (not re-announced): [387a5fc8f028] Assignment Error, [5def58b8b05c] Assignment Error
-
-## 📋 Assignments This Cycle
-
-- 🔴 **[C727-003]** `build` → JEv | *C727: JEv TypeSafe release gate (typecheck + regression guar* | BLOCKED
-  Evidence: `BLOCKED: gh issue create failed — could not add label: 'release' not found`
-- ✅ **[C727-004]** `build` → CORE | *C727: small-circle managed-fund onboarding checklist (fund m* | SUCCESSFULLY COMPLETED
-  Evidence: `Issue #21 created — https://github.com/JoS727/calitoy-command/issues/21`
-- 🔴 **[C727-001]** `build` → CORE | *C727: audit paper-trading engine; confirm live-execution swi* | BLOCKED
-  Evidence: `BLOCKED: gh issue create failed — could not add label: 'release' not found`
-
-## 🔄 Reassignments
-
-- **[C727-004]** CORE → CORE | *C727: small-circle managed-fund onboarding checklist (fund m*
-  Reason: No progress for 2 cycles (assigned cycle 20, current 22)
-
-## 8-Step Accountability Loop
-
-### Agent: CALQ / OVH Worker (tarosyn-staging-ollama)
-- **Working on**: 1. CURRENT WORK: Drafting the next version of the Tarosyn™ product roadmap, focusing on integration with new AI-based card generation tools.  
-2. COMPLETED WORK: Created the initial prototype for the AI card generator, implemented basic card rendering, and set up the API endpoint for the front end. 
-- **Completed (evidence)**: Receipt `3b94e33fede749d49402ed8aeb0ab505` — outcome=success, completed_at=2026-12-11T00:00:52Z
-- **Blocked**: None reported
-
-### Agent: Hermes (GitHub work)
-- **Working on**: No Hermes-eligible PRs (non-draft + CI passing) found
-
-### Agent: MUSE (Creative)
-- Daily content tasks active via separate scheduled tasks (post drafts, design). No new CALQ-originated MUSE work this cycle.
-
-### COO Reassignment
-- **SUCCESSFULLY COMPLETED**: 1 reassignment(s) made this cycle (see Reassignments section above)
-
-### CALQ Progress vs Priorities
-- Assignment: OVH Autonomous Workforce Activation (5 deliverables)
-- 4-hour loop: SUCCESSFULLY COMPLETED this cycle #22 (started 2026-12-10 16:01 PST)
-- Assignments made: 3 | Reassignments: 1
-- OVH Worker engagement: SUCCESSFULLY COMPLETED
-
-### 5 Milestone Deliverables Checklist
-
-| # | Deliverable | Status | Evidence |
-|---|-------------|--------|----------|
-| 1 | Agent deployed profiles/identity/role/memory | 🔴 NOT STARTED | 0/7 items started |
-| 2 | Shared Command Hub (individual+group convos) | ✅ DONE | All 2 items complete |
-| 3 | GitHub issue pickup + task ownership connected | ✅ DONE | All 2 items complete |
-| 4 | Hourly accountability + automatic reassignment | 🔴 NOT STARTED | 0/1 items started |
-| 5 | Founder dashboard (approvals/blockers/completed) | ✅ DONE | All 1 items complete |
-| 6 | C727 release prep (PRIORITY) | 🟡 IN PROGRESS | 0/7 done | C727-004: Issue #21 created — https://github.com/JoS727/calitoy-comman |
-
-## 📦 Backlog Summary
-
-**Total**: 20 items | ✅ Done: 5 | 🔄 Active: 1 | 📋 Todo: 12 | 🔴 Blocked: 2
-
-**Active items:**
-- [C727-004] D6 `build` → CORE | C727: small-circle managed-fund onboarding checklist (fund manager + i
-  Evidence: `Issue #21 created — https://github.com/JoS727/calitoy-command/issues/21`
-
-## Health Checks
-
-- ✅ **CALQ Bridge /health** (SUCCESSFULLY COMPLETED): status=200 body={"status": "ok", "token_confi
+| 
 
 *[older reports trimmed]*
