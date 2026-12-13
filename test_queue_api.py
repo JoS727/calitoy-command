@@ -8,6 +8,7 @@ import os
 import shutil
 import tempfile
 import unittest
+from unittest import mock
 
 import queue_store as Q
 
@@ -122,6 +123,50 @@ class QueueApiTest(unittest.TestCase):
         self.assertEqual(Q.get_task("calitoy", qid)["status"], "in-progress")
         self._post("/api/queue/stop", {"stopped": True, "request_id": "api-stop"})
         self.assertTrue(self.client.get("/api/queue?company=calitoy").get_json()["stopped"])
+
+    def test_github_pull_list_endpoint(self):
+        with mock.patch.object(app_mod.github_prs, "list_pull_requests",
+                               return_value={"pull_requests": [], "errors": [], "copilot_mode": "review-only"}):
+            response = self.client.get("/api/github/pulls")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.get_json()["copilot_mode"], "review-only")
+        self.assertTrue(response.get_json()["csrf"])
+
+    def test_github_copilot_review_is_review_only_and_head_pinned(self):
+        payload = {"repo": "JoS727/calitoy-command", "number": 25, "head_sha": "abc123"}
+        with mock.patch.object(app_mod.github_prs, "_call", return_value=(200, {
+                "state": "open", "draft": False, "head": {"sha": "abc123"}})), \
+             mock.patch.object(app_mod.github_prs, "request_copilot_review",
+                               return_value={"state": "pending", "detail": "review requested"}) as review:
+            response = self._post("/api/github/pulls/review", payload)
+        self.assertEqual(response.status_code, 200)
+        review.assert_called_once_with("JoS727/calitoy-command", 25, "abc123", force=True)
+
+    def test_github_copilot_review_rejects_stale_head(self):
+        payload = {"repo": "JoS727/calitoy-command", "number": 25, "head_sha": "oldsha"}
+        with mock.patch.object(app_mod.github_prs, "_call", return_value=(200, {
+                "state": "open", "draft": False, "head": {"sha": "newsha"}})), \
+             mock.patch.object(app_mod.github_prs, "request_copilot_review") as review:
+            response = self._post("/api/github/pulls/review", payload)
+        self.assertEqual(response.status_code, 409)
+        review.assert_not_called()
+
+    def test_github_merge_requires_csrf_and_calls_guarded_merge(self):
+        payload = {"repo": "JoS727/calitoy-command", "number": 25,
+                   "head_sha": "abc123", "merge_method": "squash"}
+        missing = self.client.post("/api/github/pulls/merge", json=payload)
+        self.assertEqual(missing.status_code, 403)
+        with mock.patch.object(app_mod.github_prs, "merge_pull_request",
+                               return_value={"merged": True, "sha": "merge123", "message": "merged"}) as merge:
+            response = self._post("/api/github/pulls/merge", payload)
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.get_json()["merge"]["merged"])
+        merge.assert_called_once_with(app_mod.CFG, "JoS727/calitoy-command", 25, "abc123", "squash")
+
+    def test_github_merge_rejects_unconfigured_repository(self):
+        response = self._post("/api/github/pulls/merge", {"repo": "somewhere/else", "number": 1,
+                              "head_sha": "abc123", "merge_method": "squash"})
+        self.assertEqual(response.status_code, 400)
 
     def test_monitor_area_detail_routes_use_real_module(self):
         stats = self.client.get("/api/stats")

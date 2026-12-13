@@ -30,6 +30,7 @@ import server_metrics
 import cost_engine
 import summary_data
 import queue_store
+import github_prs
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 
@@ -203,7 +204,7 @@ def api_feed():
 def monitor():
     if not authed():
         return redirect(url_for("login"))
-    return render_template("monitor.html", owner=OWNER_EMAIL)
+    return render_template("monitor.html", owner=OWNER_EMAIL, csrf_token=_csrf_token())
 
 
 @app.route("/api/monitor")
@@ -214,6 +215,65 @@ def api_monitor():
         return jsonify(monitor_data.build())
     except Exception as e:
         return jsonify({"error": str(e)}), 500
+
+
+@app.route("/api/github/pulls")
+def api_github_pulls():
+    if not authed():
+        return jsonify({"error": "unauthorized"}), 401
+    try:
+        result = github_prs.list_pull_requests(CFG)
+        result["csrf"] = _csrf_token()
+        return jsonify(result)
+    except Exception as e:
+        return jsonify({"error": str(e)[:300]}), 500
+
+
+@app.route("/api/github/pulls/review", methods=["POST"])
+def api_github_pull_review():
+    if not authed():
+        return jsonify({"error": "unauthorized"}), 401
+    if not _csrf_ok():
+        return jsonify({"error": "csrf token missing or invalid"}), 403
+    data = request.get_json(force=True, silent=True) or {}
+    repo = (data.get("repo") or "").strip()
+    number = data.get("number")
+    sha = (data.get("head_sha") or "").strip()
+    if repo not in github_prs._repo_list(CFG) or not isinstance(number, int) or not sha:
+        return jsonify({"error": "invalid repository, PR number, or head SHA"}), 400
+    try:
+        status, current = github_prs._call("GET", "/repos/%s/pulls/%s" % (repo, number))
+        if status != 200:
+            return jsonify({"error": current.get("message", "Could not fetch PR")}), 409
+        current_sha = (current.get("head") or {}).get("sha") or ""
+        if current.get("state") != "open" or current.get("draft") or current_sha != sha:
+            return jsonify({"error": "PR is closed, draft, or its head SHA changed. Refresh first."}), 409
+        result = github_prs.request_copilot_review(repo, number, sha, force=True)
+        return jsonify({"ok": result.get("state") in ("pending", "complete"), "review": result})
+    except Exception as e:
+        return jsonify({"error": str(e)[:300]}), 500
+
+
+@app.route("/api/github/pulls/merge", methods=["POST"])
+def api_github_pull_merge():
+    if not authed():
+        return jsonify({"error": "unauthorized"}), 401
+    if not _csrf_ok():
+        return jsonify({"error": "csrf token missing or invalid"}), 403
+    data = request.get_json(force=True, silent=True) or {}
+    repo = (data.get("repo") or "").strip()
+    number = data.get("number")
+    sha = (data.get("head_sha") or "").strip()
+    method = (data.get("merge_method") or "squash").strip().lower()
+    if repo not in github_prs._repo_list(CFG) or not isinstance(number, int) or not sha:
+        return jsonify({"error": "invalid repository, PR number, or head SHA"}), 400
+    try:
+        result = github_prs.merge_pull_request(CFG, repo, number, sha, method)
+        return jsonify({"ok": True, "merge": result})
+    except ValueError as e:
+        return jsonify({"error": str(e)}), 400
+    except Exception as e:
+        return jsonify({"error": str(e)[:300]}), 409
 
 
 @app.route("/api/blockers")

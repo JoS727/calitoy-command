@@ -1,0 +1,41 @@
+name: Request Copilot code review
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, ready_for_review]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  copilot-review:
+    if: github.event.pull_request.draft == false
+    runs-on: ubuntu-latest
+    steps:
+      - name: Request review-only Copilot pass
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPOSITORY: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          response_file="$(mktemp)"
+          http_code="$(curl --silent --show-error \
+            --output "$response_file" --write-out '%{http_code}' \
+            --request POST \
+            --header "Accept: application/vnd.github+json" \
+            --header "Authorization: Bearer ${GH_TOKEN}" \
+            --header "X-GitHub-Api-Version: 2026-03-10" \
+            "https://api.github.com/repos/${GH_REPOSITORY}/pulls/${PR_NUMBER}/copilot-code-review" \
+            --data '{}')"
+          cat "$response_file"
+          echo
+          rm -f "$response_file"
+          if [[ "$http_code" == "201" || "$http_code" == "409" ]]; then
+            echo "Copilot review requested or already pending."
+          else
+            echo "Copilot review request failed with HTTP ${http_code}." >&2
+            exit 1
+          fi
