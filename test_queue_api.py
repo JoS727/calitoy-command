@@ -16,19 +16,6 @@ Q.QUEUE_DIR = _TMP
 Q.DB_PATH = os.path.join(_TMP, "queue.db")
 Q.init_db()
 
-# PRE-EXISTING DEFECT: app.py imports `area_detail`, which was never committed to this
-# repository (git ls-files shows 0 matches), so a fresh clone cannot import app.py at all.
-# This test-only stub keeps the queue routes testable without inventing a real module.
-import sys  # noqa: E402
-import types  # noqa: E402
-
-if "area_detail" not in sys.modules:
-    _stub = types.ModuleType("area_detail")
-    _stub.stats_series = lambda *a, **k: {}
-    _stub.area_summary = lambda *a, **k: {}
-    _stub.area_conversation = lambda *a, **k: {}
-    sys.modules["area_detail"] = _stub
-
 import app as app_mod  # noqa: E402  (import after the store is redirected)
 
 
@@ -79,19 +66,42 @@ class QueueApiTest(unittest.TestCase):
             r = self._post("/api/queue/create", {"title": "t%d" % i, "request_id": "api-c%d" % i})
             ids.append(r.get_json()["task"]["queue_id"])
         for i, qid in enumerate(ids):
+            current = Q.get_task("calitoy", qid)
             self._post("/api/queue/%s/transition" % qid,
-                       {"status": "ready", "request_id": "api-tr%d" % i})
+                       {"status": "ready", "expected_version": current["version"],
+                        "request_id": "api-tr%d" % i})
+        ready = Q.list_tasks("calitoy", status="ready")
         r = self._post("/api/queue/reorder",
-                       {"status": "ready", "order": list(reversed(ids)), "request_id": "api-ro"})
+                       {"status": "ready", "order": list(reversed(ids)),
+                        "expected_versions": {t["queue_id"]: t["version"] for t in ready},
+                        "request_id": "api-ro"})
         self.assertEqual(r.status_code, 200)
         listing = self.client.get("/api/queue?company=calitoy&status=ready").get_json()
         self.assertEqual([t["queue_id"] for t in listing["tasks"]], list(reversed(ids)))
 
+    def test_update_requires_observed_version(self):
+        created = self._post("/api/queue/create", {"title": "versioned", "request_id": "versioned-create"})
+        qid = created.get_json()["task"]["queue_id"]
+        missing = self._post("/api/queue/%s/update" % qid,
+                             {"title": "stale edit", "request_id": "versioned-update"})
+        self.assertEqual(missing.status_code, 409)
+        valid = self._post("/api/queue/%s/update" % qid,
+                           {"title": "updated", "expected_version": created.get_json()["task"]["version"],
+                            "request_id": "versioned-update-ok"})
+        self.assertEqual(valid.status_code, 200)
+        stale = self._post("/api/queue/%s/update" % qid,
+                           {"title": "overwrite", "expected_version": created.get_json()["task"]["version"],
+                            "request_id": "versioned-update-stale"})
+        self.assertEqual(stale.status_code, 400)
+        self.assertEqual(Q.get_task("calitoy", qid)["title"], "updated")
+
     def test_audit_endpoint(self):
         r = self._post("/api/queue/create", {"title": "aud", "request_id": "api-r3"})
         qid = r.get_json()["task"]["queue_id"]
+        current = Q.get_task("calitoy", qid)
         self._post("/api/queue/%s/transition" % qid,
-                   {"status": "ready", "request_id": "api-tr-aud"})
+                   {"status": "ready", "expected_version": current["version"],
+                    "request_id": "api-tr-aud"})
         ev = self.client.get("/api/queue/%s/audit?company=calitoy" % qid).get_json()["events"]
         self.assertIn("create", [e["action"] for e in ev])
         self.assertIn("transition", [e["action"] for e in ev])
@@ -99,12 +109,30 @@ class QueueApiTest(unittest.TestCase):
     def test_claim_and_stop(self):
         r = self._post("/api/queue/create", {"title": "cl", "request_id": "api-r4"})
         qid = r.get_json()["task"]["queue_id"]
+        current = Q.get_task("calitoy", qid)
         self._post("/api/queue/%s/transition" % qid,
-                   {"status": "ready", "request_id": "api-tr-cl"})
+                   {"status": "ready", "expected_version": current["version"],
+                    "request_id": "api-tr-cl"})
         c = self._post("/api/queue/claim", {"worker": "coo", "request_id": "api-claim"}).get_json()
         self.assertEqual(c["task"]["queue_id"], qid)
+        self.assertEqual(c["task"]["status"], "ready")
+        ack = self._post("/api/queue/%s/ack" % qid,
+                         {"worker": "coo", "request_id": "api-ack"}).get_json()
+        self.assertEqual(ack["lease"]["acknowledged"], 1)
+        self.assertEqual(Q.get_task("calitoy", qid)["status"], "in-progress")
         self._post("/api/queue/stop", {"stopped": True, "request_id": "api-stop"})
         self.assertTrue(self.client.get("/api/queue?company=calitoy").get_json()["stopped"])
+
+    def test_monitor_area_detail_routes_use_real_module(self):
+        stats = self.client.get("/api/stats")
+        self.assertEqual(stats.status_code, 200)
+        self.assertIn("live", stats.get_json())
+        area = self.client.get("/api/area/off_content")
+        self.assertEqual(area.status_code, 200)
+        self.assertEqual(area.get_json()["id"], "off_content")
+        conversation = self.client.get("/api/area/off_content/conversation")
+        self.assertEqual(conversation.status_code, 200)
+        self.assertIn("thread", conversation.get_json())
 
     def test_unknown_company_rejected(self):
         r = self._post("/api/queue/create", {"company": "acme", "title": "x",

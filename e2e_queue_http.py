@@ -71,14 +71,19 @@ def run_checks(base, access_code):
         ids.append(result["task"]["queue_id"])
 
     for i, qid in enumerate(ids):
+        current = json.loads(call("/api/queue?company=calitoy")[0])["tasks"]
+        task = next(t for t in current if t["queue_id"] == qid)
         result = post("/api/queue/%s/transition" % qid,
-                      {"company": "calitoy", "status": "ready", "request_id": "e2e-t%d" % i})
+                      {"company": "calitoy", "status": "ready", "expected_version": task["version"],
+                       "request_id": "e2e-t%d" % i})
         if result["task"]["status"] != "ready":
             raise RuntimeError("transition did not move task to ready")
 
     order = list(reversed(ids))
+    current_ready = json.loads(call("/api/queue?company=calitoy&status=ready")[0])["tasks"]
+    versions = {t["queue_id"]: t["version"] for t in current_ready}
     result = post("/api/queue/reorder", {"company": "calitoy", "status": "ready",
-                  "order": order, "request_id": "e2e-ro"})
+                  "order": order, "expected_versions": versions, "request_id": "e2e-ro"})
     if result["result"]["order"] != order:
         raise RuntimeError("reorder returned an unexpected order")
     body, _ = call("/api/queue?company=calitoy&status=ready")
@@ -89,8 +94,14 @@ def run_checks(base, access_code):
     task = post("/api/queue/claim", claim)["task"]
     if not task or task["queue_id"] not in ids:
         raise RuntimeError("claim did not return an E2E task")
+    if task["status"] != "ready" or task.get("reservation_status") != "reserved-awaiting-ack":
+        raise RuntimeError("claim exposed work as started before acknowledgement")
     if post("/api/queue/claim", claim)["task"] != task:
         raise RuntimeError("claim replay returned a different task")
+    ack = post("/api/queue/%s/ack" % task["queue_id"],
+               {"company": "calitoy", "worker": "coo", "request_id": "e2e-ack"})
+    if ack["lease"]["acknowledged"] != 1:
+        raise RuntimeError("worker acknowledgement was not persisted")
 
     result = post("/api/queue/stop", {"company": "calitoy", "stopped": True,
                   "request_id": "e2e-stop"})

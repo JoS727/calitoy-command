@@ -123,15 +123,16 @@ CREATE INDEX IF NOT EXISTS queue_company_status ON queue_tasks (company, status)
 CREATE TABLE IF NOT EXISTS queue_audit (
   seq         INTEGER PRIMARY KEY AUTOINCREMENT,
   ts          TEXT NOT NULL,
+  company     TEXT NOT NULL DEFAULT '',
+  resource_key TEXT NOT NULL DEFAULT '',
   queue_id    TEXT,
   action      TEXT NOT NULL,
   actor       TEXT NOT NULL,
-  request_id  TEXT NOT NULL UNIQUE,
+  request_id  TEXT NOT NULL,
   reason      TEXT DEFAULT '',
   before_json TEXT,
   after_json  TEXT
 );
-CREATE INDEX IF NOT EXISTS queue_audit_task ON queue_audit (queue_id, seq);
 
 CREATE TABLE IF NOT EXISTS queue_leases (
   queue_id       TEXT PRIMARY KEY REFERENCES queue_tasks(queue_id) ON DELETE CASCADE,
@@ -152,11 +153,73 @@ CREATE TABLE IF NOT EXISTS queue_control (
 """
 
 
+def _migrate_audit_schema(c):
+    """Add tenant/resource scoping and remove the old globally-unique request_id."""
+    cols = {r["name"] for r in c.execute("PRAGMA table_info(queue_audit)").fetchall()}
+    if "company" not in cols or "resource_key" not in cols:
+        c.execute("ALTER TABLE queue_audit RENAME TO queue_audit_legacy")
+        c.execute("""CREATE TABLE queue_audit (
+          seq INTEGER PRIMARY KEY AUTOINCREMENT, ts TEXT NOT NULL,
+          company TEXT NOT NULL DEFAULT '', resource_key TEXT NOT NULL DEFAULT '',
+          queue_id TEXT, action TEXT NOT NULL, actor TEXT NOT NULL,
+          request_id TEXT NOT NULL, reason TEXT DEFAULT '',
+          before_json TEXT, after_json TEXT)""")
+        legacy = c.execute("SELECT * FROM queue_audit_legacy ORDER BY seq").fetchall()
+        for row in legacy:
+            d = dict(row)
+            company = ""
+            if d.get("queue_id"):
+                owner = c.execute("SELECT company FROM queue_tasks WHERE queue_id = ?",
+                                  (d["queue_id"],)).fetchone()
+                if owner:
+                    company = owner["company"]
+            for key in ("before_json", "after_json"):
+                try:
+                    obj = json.loads(d.get(key) or "null")
+                except (TypeError, ValueError):
+                    obj = None
+                if not company and isinstance(obj, dict):
+                    company = obj.get("company", "") or ""
+                if not company and isinstance(obj, dict):
+                    for qid in obj:
+                        owner = c.execute("SELECT company FROM queue_tasks WHERE queue_id = ?",
+                                          (qid,)).fetchone()
+                        if owner:
+                            company = owner["company"]
+                            break
+                if not company and isinstance(obj, list):
+                    for item in obj:
+                        qid = item.get("queue_id") if isinstance(item, dict) else None
+                        owner = c.execute("SELECT company FROM queue_tasks WHERE queue_id = ?",
+                                          (qid,)).fetchone() if qid else None
+                        if owner:
+                            company = owner["company"]
+                            break
+            action = d.get("action") or ""
+            if action in ("create", "reorder", "stop", "resume", "expire-lease"):
+                resource = ""
+            elif action == "claim":
+                reason = d.get("reason") or ""
+                resource = reason.split("worker=", 1)[1] if "worker=" in reason else ""
+            else:
+                resource = d.get("queue_id") or ""
+            c.execute("INSERT INTO queue_audit (seq,ts,company,resource_key,queue_id,action,actor,"
+                      "request_id,reason,before_json,after_json) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+                      (d.get("seq"), d.get("ts"), company, resource, d.get("queue_id"),
+                       d.get("action"), d.get("actor"), d.get("request_id"),
+                       d.get("reason", ""), d.get("before_json"), d.get("after_json")))
+        c.execute("DROP TABLE queue_audit_legacy")
+    c.execute("CREATE INDEX IF NOT EXISTS queue_audit_task ON queue_audit (company, queue_id, seq)")
+    c.execute("CREATE UNIQUE INDEX IF NOT EXISTS queue_audit_idempotency "
+              "ON queue_audit (company, action, resource_key, request_id)")
+
+
 def init_db():
     with _lock:
         c = _conn()
         try:
             c.executescript(SCHEMA)
+            _migrate_audit_schema(c)
             for co in COMPANIES:
                 c.execute("INSERT OR IGNORE INTO queue_control (company) VALUES (?)", (co,))
         finally:
@@ -193,24 +256,41 @@ def _validate_priority(pc):
     return pc
 
 
-def _audit(c, action, actor, request_id, queue_id=None, reason="", before=None, after=None):
+def _require_request_id(request_id):
+    if not isinstance(request_id, str) or not request_id.strip():
+        raise ValidationError("request_id is required")
+    return request_id.strip()
+
+
+def _audit(c, company, action, actor, request_id, queue_id=None, reason="", before=None,
+           after=None, resource_key=None):
+    request_id = _require_request_id(request_id)
+    _validate_company(company)
+    resource_key = str(resource_key if resource_key is not None else (queue_id or ""))
     c.execute(
-        "INSERT INTO queue_audit (ts, queue_id, action, actor, request_id, reason,"
-        " before_json, after_json) VALUES (?,?,?,?,?,?,?,?)",
-        (_now(), queue_id, action, actor, request_id, reason,
+        "INSERT INTO queue_audit (ts, company, resource_key, queue_id, action, actor, request_id,"
+        " reason, before_json, after_json) VALUES (?,?,?,?,?,?,?,?,?,?)",
+        (_now(), company, resource_key, queue_id, action, actor, request_id, reason,
          json.dumps(before) if before is not None else None,
          json.dumps(after) if after is not None else None))
 
 
-def _replay(c, request_id):
-    row = c.execute("SELECT after_json, action FROM queue_audit WHERE request_id = ?",
-                    (request_id,)).fetchone()
+def _replay(c, company, action, request_id, resource_key=""):
+    request_id = _require_request_id(request_id)
+    row = c.execute("SELECT after_json FROM queue_audit WHERE company = ? AND action = ? "
+                    "AND resource_key = ? AND request_id = ? ORDER BY seq DESC LIMIT 1",
+                    (company, action, str(resource_key or ""), request_id)).fetchone()
+    if row is None and action == "reorder":
+        # Legacy pre-migration reorder receipts did not store the lane resource key.
+        row = c.execute("SELECT after_json FROM queue_audit WHERE company = ? AND action = ? "
+                        "AND resource_key = '' AND request_id = ? ORDER BY seq DESC LIMIT 1",
+                        (company, action, request_id)).fetchone()
     if row is None:
         return None
     try:
-        return json.loads(row["after_json"]) if row["after_json"] else {"action": row["action"]}
-    except ValueError:
-        return {"action": row["action"]}
+        return json.loads(row["after_json"]) if row["after_json"] else {"action": action}
+    except (TypeError, ValueError):
+        return {"action": action}
 
 
 def _next_position(c, company, status):
@@ -283,13 +363,17 @@ def create_task(company, title, request_id, actor="founder", description="",
     _validate_priority(priority_class)
     if not (title or "").strip():
         raise ValidationError("title is required")
-    if not request_id:
-        raise ValidationError("request_id is required")
+    request_id = _require_request_id(request_id)
+    if deps is not None and (not isinstance(deps, list) or any(not isinstance(x, str) for x in deps)):
+        raise ValidationError("deps must be an array of strings")
+    if priority_rationale is not None and (not isinstance(priority_rationale, list) or
+                                           any(not isinstance(x, str) for x in priority_rationale)):
+        raise ValidationError("priority_rationale must be an array of strings")
     with _lock:
         c = _conn()
         try:
             c.execute("BEGIN IMMEDIATE")
-            prior = _replay(c, request_id)
+            prior = _replay(c, company, "create", request_id)
             if prior is not None:
                 c.execute("COMMIT")
                 return prior
@@ -309,7 +393,7 @@ def create_task(company, title, request_id, actor="founder", description="",
                  source_link))
             task = _row_to_task(c.execute("SELECT * FROM queue_tasks WHERE queue_id = ?",
                                           (qid,)).fetchone())
-            _audit(c, "create", actor, request_id, qid, "", None, task)
+            _audit(c, company, "create", actor, request_id, qid, "", None, task, resource_key="")
             c.execute("COMMIT")
             return task
         except Exception:
@@ -325,6 +409,7 @@ def create_task(company, title, request_id, actor="founder", description="",
 def update_task(company, queue_id, request_id, actor="founder", reason="", expected_version=None,
                 **fields):
     _validate_company(company)
+    request_id = _require_request_id(request_id)
     allowed = {"title", "description", "priority_class", "owner", "due_at", "deps",
                "capability", "source_link", "notes", "acceptance", "blocker", "evidence",
                "pinned", "priority_score", "priority_rationale", "priority_source",
@@ -334,11 +419,15 @@ def update_task(company, queue_id, request_id, actor="founder", reason="", expec
         raise ValidationError("unknown fields: %s" % ", ".join(sorted(unknown)))
     if "priority_class" in fields:
         _validate_priority(fields["priority_class"])
+    for key in ("deps", "priority_rationale"):
+        if key in fields and (not isinstance(fields[key], list) or
+                              any(not isinstance(x, str) for x in fields[key])):
+            raise ValidationError("%s must be an array of strings" % key)
     with _lock:
         c = _conn()
         try:
             c.execute("BEGIN IMMEDIATE")
-            prior = _replay(c, request_id)
+            prior = _replay(c, company, "update", request_id, queue_id)
             if prior is not None:
                 c.execute("COMMIT")
                 return prior
@@ -347,6 +436,8 @@ def update_task(company, queue_id, request_id, actor="founder", reason="", expec
             if r is None:
                 raise NotFound("no such task: %s" % queue_id)
             before = _row_to_task(r)
+            if c.execute("SELECT 1 FROM queue_leases WHERE queue_id = ?", (queue_id,)).fetchone():
+                raise Conflict("task is leased; wait for worker handback or lease expiry")
             if expected_version is not None and int(before["version"]) != int(expected_version):
                 raise Conflict("version mismatch: expected %s, current %s"
                                % (expected_version, before["version"]))
@@ -370,8 +461,8 @@ def update_task(company, queue_id, request_id, actor="founder", reason="", expec
             c.execute("UPDATE queue_tasks SET %s WHERE company = ? AND queue_id = ?"
                       % ", ".join(sets), args)
             after = _row_to_task(c.execute(
-                "SELECT * FROM queue_tasks WHERE queue_id = ?", (queue_id,)).fetchone())
-            _audit(c, "update", actor, request_id, queue_id, reason, before, after)
+                "SELECT * FROM queue_tasks WHERE company = ? AND queue_id = ?", (company, queue_id)).fetchone())
+            _audit(c, company, "update", actor, request_id, queue_id, reason, before, after)
             c.execute("COMMIT")
             return after
         except Exception:
@@ -384,28 +475,40 @@ def update_task(company, queue_id, request_id, actor="founder", reason="", expec
             c.close()
 
 
-def reorder(company, status, ordered_ids, request_id, actor="founder", reason=""):
-    """Rewrite one lane's positions in a single transaction. Unique, stable, 0..n-1."""
+def reorder(company, status, ordered_ids, request_id, actor="founder", reason="",
+            expected_versions=None):
+    """Rewrite one lane's positions atomically, rejecting stale views and leased work."""
     _validate_company(company)
     _validate_lane(status)
-    if not request_id:
-        raise ValidationError("request_id is required")
+    request_id = _require_request_id(request_id)
     with _lock:
         c = _conn()
         try:
             c.execute("BEGIN IMMEDIATE")
-            prior = _replay(c, request_id)
+            prior = _replay(c, company, "reorder", request_id, status)
             if prior is not None:
                 c.execute("COMMIT")
                 return prior
             rows = c.execute(
-                "SELECT queue_id FROM queue_tasks WHERE company = ? AND status = ?"
-                " AND archived = 0", (company, status)).fetchall()
+                "SELECT queue_id, position, version FROM queue_tasks WHERE company = ? AND status = ?"
+                " AND archived = 0 ORDER BY position, queue_id", (company, status)).fetchall()
             current = [r["queue_id"] for r in rows]
             if sorted(current) != sorted(ordered_ids):
                 raise Conflict("reorder must list exactly the lane's tasks (%d given, %d in lane)"
                                % (len(ordered_ids), len(current)))
-            before = {qid: i for i, qid in enumerate(current)}
+            leased = c.execute("SELECT queue_id FROM queue_leases WHERE queue_id IN "
+                               "(SELECT queue_id FROM queue_tasks WHERE company = ? AND status = ? "
+                               "AND archived = 0)", (company, status)).fetchall()
+            if leased:
+                raise Conflict("cannot reorder a lane containing leased work")
+            if expected_versions is not None:
+                if not isinstance(expected_versions, dict):
+                    raise ValidationError("expected_versions must be an object")
+                for row in rows:
+                    observed = expected_versions.get(row["queue_id"])
+                    if observed is None or int(observed) != int(row["version"]):
+                        raise Conflict("stale queue view; refresh before reordering")
+            before = {r["queue_id"]: r["position"] for r in rows}
             # Two-phase to avoid transient unique-index collisions.
             c.execute("UPDATE queue_tasks SET position = position + 100000"
                       " WHERE company = ? AND status = ? AND archived = 0", (company, status))
@@ -413,9 +516,11 @@ def reorder(company, status, ordered_ids, request_id, actor="founder", reason=""
                 c.execute("UPDATE queue_tasks SET position = ?, updated_at = ?,"
                           " version = version + 1 WHERE queue_id = ?", (i, _now(), qid))
             after = {qid: i for i, qid in enumerate(ordered_ids)}
-            _audit(c, "reorder", actor, request_id, None, reason, before, after)
+            result = {"status": status, "order": ordered_ids}
+            _audit(c, company, "reorder", actor, request_id, None, reason, before, result,
+                   resource_key=status)
             c.execute("COMMIT")
-            return {"status": status, "order": ordered_ids}
+            return result
         except Exception:
             try:
                 c.execute("ROLLBACK")
@@ -426,14 +531,16 @@ def reorder(company, status, ordered_ids, request_id, actor="founder", reason=""
             c.close()
 
 
-def transition(company, queue_id, to_status, request_id, actor="founder", reason=""):
+def transition(company, queue_id, to_status, request_id, actor="founder", reason="",
+               expected_version=None):
     _validate_company(company)
     _validate_lane(to_status)
+    request_id = _require_request_id(request_id)
     with _lock:
         c = _conn()
         try:
             c.execute("BEGIN IMMEDIATE")
-            prior = _replay(c, request_id)
+            prior = _replay(c, company, "transition", request_id, queue_id)
             if prior is not None:
                 c.execute("COMMIT")
                 return prior
@@ -442,7 +549,12 @@ def transition(company, queue_id, to_status, request_id, actor="founder", reason
             if r is None:
                 raise NotFound("no such task: %s" % queue_id)
             before = _row_to_task(r)
+            if c.execute("SELECT 1 FROM queue_leases WHERE queue_id = ?", (queue_id,)).fetchone():
+                raise Conflict("task is leased; wait for worker handback or lease expiry")
+            if expected_version is not None and int(before["version"]) != int(expected_version):
+                raise Conflict("stale task version; refresh before changing status")
             if before["status"] == to_status:
+                _audit(c, company, "transition", actor, request_id, queue_id, reason, before, before)
                 c.execute("COMMIT")
                 return before
             pos = _next_position(c, company, to_status)
@@ -450,8 +562,8 @@ def transition(company, queue_id, to_status, request_id, actor="founder", reason
                       " version = version + 1 WHERE queue_id = ?",
                       (to_status, pos, _now(), queue_id))
             after = _row_to_task(c.execute(
-                "SELECT * FROM queue_tasks WHERE queue_id = ?", (queue_id,)).fetchone())
-            _audit(c, "transition", actor, request_id, queue_id, reason, before, after)
+                "SELECT * FROM queue_tasks WHERE company = ? AND queue_id = ?", (company, queue_id)).fetchone())
+            _audit(c, company, "transition", actor, request_id, queue_id, reason, before, after)
             c.execute("COMMIT")
             return after
         except Exception:
@@ -464,13 +576,15 @@ def transition(company, queue_id, to_status, request_id, actor="founder", reason
             c.close()
 
 
-def set_archived(company, queue_id, archived, request_id, actor="founder", reason=""):
+def set_archived(company, queue_id, archived, request_id, actor="founder", reason="",
+                 expected_version=None):
     _validate_company(company)
+    request_id = _require_request_id(request_id)
     with _lock:
         c = _conn()
         try:
             c.execute("BEGIN IMMEDIATE")
-            prior = _replay(c, request_id)
+            prior = _replay(c, company, "archive" if archived else "restore", request_id, queue_id)
             if prior is not None:
                 c.execute("COMMIT")
                 return prior
@@ -479,13 +593,17 @@ def set_archived(company, queue_id, archived, request_id, actor="founder", reaso
             if r is None:
                 raise NotFound("no such task: %s" % queue_id)
             before = _row_to_task(r)
+            if c.execute("SELECT 1 FROM queue_leases WHERE queue_id = ?", (queue_id,)).fetchone():
+                raise Conflict("cannot archive leased work; wait for worker handback or lease expiry")
+            if expected_version is not None and int(before["version"]) != int(expected_version):
+                raise Conflict("stale task version; refresh before archiving")
             pos = _next_position(c, company, before["status"]) if not archived else before["position"]
             c.execute("UPDATE queue_tasks SET archived = ?, position = ?, updated_at = ?,"
                       " version = version + 1 WHERE queue_id = ?",
                       (1 if archived else 0, pos, _now(), queue_id))
             after = _row_to_task(c.execute(
-                "SELECT * FROM queue_tasks WHERE queue_id = ?", (queue_id,)).fetchone())
-            _audit(c, "archive" if archived else "restore", actor, request_id, queue_id,
+                "SELECT * FROM queue_tasks WHERE company = ? AND queue_id = ?", (company, queue_id)).fetchone())
+            _audit(c, company, "archive" if archived else "restore", actor, request_id, queue_id,
                    reason, before, after)
             c.execute("COMMIT")
             return after
@@ -506,13 +624,13 @@ def audit_history(company, queue_id=None, limit=200):
         try:
             if queue_id:
                 rows = c.execute(
-                    "SELECT a.* FROM queue_audit a JOIN queue_tasks t ON t.queue_id = a.queue_id"
-                    " WHERE t.company = ? AND a.queue_id = ? ORDER BY a.seq DESC LIMIT ?",
+                    "SELECT a.* FROM queue_audit a WHERE a.company = ? AND a.queue_id = ? "
+                    "ORDER BY a.seq DESC LIMIT ?",
                     (company, queue_id, limit)).fetchall()
             else:
                 rows = c.execute(
-                    "SELECT a.* FROM queue_audit a LEFT JOIN queue_tasks t ON t.queue_id = a.queue_id"
-                    " WHERE t.company = ? OR a.queue_id IS NULL ORDER BY a.seq DESC LIMIT ?",
+                    "SELECT a.* FROM queue_audit a WHERE a.company = ? "
+                    "ORDER BY a.seq DESC LIMIT ?",
                     (company, limit)).fetchall()
             out = []
             for r in rows:
@@ -531,11 +649,12 @@ def audit_history(company, queue_id=None, limit=200):
 
 def emergency_stop(company, stopped, request_id, actor="founder", reason=""):
     _validate_company(company)
+    request_id = _require_request_id(request_id)
     with _lock:
         c = _conn()
         try:
             c.execute("BEGIN IMMEDIATE")
-            prior = _replay(c, request_id)
+            prior = _replay(c, company, "stop" if stopped else "resume", request_id)
             if prior is not None:
                 c.execute("COMMIT")
                 return prior
@@ -547,8 +666,8 @@ def emergency_stop(company, stopped, request_id, actor="founder", reason=""):
                        actor if stopped else None, reason, company))
             after = dict(c.execute("SELECT * FROM queue_control WHERE company = ?",
                                    (company,)).fetchone())
-            _audit(c, "stop" if stopped else "resume", actor, request_id, None, reason,
-                   before, after)
+            _audit(c, company, "stop" if stopped else "resume", actor, request_id, None, reason,
+                   before, after, resource_key="")
             c.execute("COMMIT")
             return after
         except Exception:
@@ -589,34 +708,38 @@ def claim(company, worker, request_id, actor=None, ack_seconds=DEFAULT_ACK_SECON
     A task already leased to this same worker is returned again rather than double-claimed.
     """
     _validate_company(company)
-    if not request_id:
-        raise ValidationError("request_id is required")
+    request_id = _require_request_id(request_id)
     with _lock:
         c = _conn()
         try:
             c.execute("BEGIN IMMEDIATE")
-            prior = _replay(c, request_id)
+            prior = _replay(c, company, "claim", request_id, worker)
             if prior is not None:
                 c.execute("COMMIT")
-                return prior
+                return None if prior.get("__queue_no_work__") else prior
             ctl = c.execute("SELECT stopped FROM queue_control WHERE company = ?",
                             (company,)).fetchone()
-            if ctl and ctl["stopped"]:
+            if (ctl and ctl["stopped"]) or not worker:
+                _audit(c, company, "claim", actor or worker or "coo", request_id, None,
+                       "stopped or invalid worker", None, {"__queue_no_work__": True},
+                       resource_key=worker or "")
                 c.execute("COMMIT")
                 return None
             row = c.execute(
-                "SELECT * FROM queue_tasks WHERE company = ? AND status = 'ready'"
-                " AND archived = 0 ORDER BY pinned DESC, position ASC LIMIT 1",
+                "SELECT * FROM queue_tasks t WHERE t.company = ? AND t.status = 'ready'"
+                " AND t.archived = 0 AND NOT EXISTS (SELECT 1 FROM queue_leases l "
+                "WHERE l.queue_id = t.queue_id) ORDER BY t.pinned DESC, t.position ASC LIMIT 1",
                 (company,)).fetchone()
             if row is None:
+                _audit(c, company, "claim", actor or worker, request_id, None,
+                       "no ready work", None, {"__queue_no_work__": True}, resource_key=worker)
                 c.execute("COMMIT")
                 return None
             qid = row["queue_id"]
             before = _row_to_task(row)
-            pos = _next_position(c, company, "in-progress")
-            c.execute("UPDATE queue_tasks SET status = 'in-progress', position = ?,"
-                      " attempts = attempts + 1, updated_at = ?, version = version + 1"
-                      " WHERE queue_id = ?", (pos, _now(), qid))
+            c.execute("UPDATE queue_tasks SET attempts = attempts + 1, updated_at = ?,"
+                      " version = version + 1 WHERE company = ? AND queue_id = ?",
+                      (_now(), company, qid))
             c.execute(
                 "INSERT INTO queue_leases (queue_id, worker, claimed_at, ack_due_at,"
                 " lease_expires_at, acknowledged) VALUES (?,?,?,?,?,0)"
@@ -624,10 +747,11 @@ def claim(company, worker, request_id, actor=None, ack_seconds=DEFAULT_ACK_SECON
                 " claimed_at = excluded.claimed_at, ack_due_at = excluded.ack_due_at,"
                 " lease_expires_at = excluded.lease_expires_at, acknowledged = 0",
                 (qid, worker, _now(), _iso_plus(ack_seconds), _iso_plus(lease_seconds)))
-            after = _row_to_task(c.execute("SELECT * FROM queue_tasks WHERE queue_id = ?",
-                                           (qid,)).fetchone())
-            _audit(c, "claim", actor or worker, request_id, qid, "worker=%s" % worker,
-                   before, after)
+            after = _row_to_task(c.execute("SELECT * FROM queue_tasks WHERE company = ? AND queue_id = ?",
+                                           (company, qid)).fetchone())
+            after["reservation_status"] = "reserved-awaiting-ack"
+            _audit(c, company, "claim", actor or worker, request_id, qid, "worker=%s" % worker,
+                   before, after, resource_key=worker)
             c.execute("COMMIT")
             return after
         except Exception:
@@ -643,25 +767,47 @@ def claim(company, worker, request_id, actor=None, ack_seconds=DEFAULT_ACK_SECON
 def acknowledge(company, queue_id, worker, request_id, actor=None):
     """Mark a lease acknowledged. Only the leasing worker may acknowledge."""
     _validate_company(company)
+    request_id = _require_request_id(request_id)
     with _lock:
         c = _conn()
         try:
             c.execute("BEGIN IMMEDIATE")
-            prior = _replay(c, request_id)
+            prior = _replay(c, company, "ack", request_id, queue_id)
             if prior is not None:
                 c.execute("COMMIT")
                 return prior
-            lease = c.execute("SELECT * FROM queue_leases WHERE queue_id = ?",
-                              (queue_id,)).fetchone()
+            lease = c.execute(
+                "SELECT l.*, t.company, t.status, t.position, t.version, t.title "
+                "FROM queue_leases l JOIN queue_tasks t ON t.queue_id = l.queue_id "
+                "WHERE l.queue_id = ? AND t.company = ?", (queue_id, company)).fetchone()
             if lease is None:
                 raise NotFound("no lease for %s" % queue_id)
             if lease["worker"] != worker:
-                raise Conflict("lease held by %s, not %s" % (lease["worker"], worker))
+                raise Conflict("lease is not held by this worker")
+            now = _now()
+            if lease["acknowledged"]:
+                after = dict(lease)
+                _audit(c, company, "ack", actor or worker, request_id, queue_id,
+                       "already acknowledged", dict(lease), after)
+                c.execute("COMMIT")
+                return after
+            if lease["ack_due_at"] < now or lease["lease_expires_at"] < now:
+                raise Conflict("acknowledgement deadline expired; COO sweep must recover reservation")
+            if lease["status"] != "ready":
+                raise Conflict("task is not in the ready lane")
+            pos = _next_position(c, company, "in-progress")
+            before = {"queue_id": queue_id, "status": lease["status"], "version": lease["version"]}
+            c.execute("UPDATE queue_tasks SET status = 'in-progress', position = ?, updated_at = ?, "
+                      "version = version + 1 WHERE company = ? AND queue_id = ?",
+                      (pos, now, company, queue_id))
             c.execute("UPDATE queue_leases SET acknowledged = 1 WHERE queue_id = ?", (queue_id,))
+            after_task = c.execute("SELECT * FROM queue_tasks WHERE company = ? AND queue_id = ?",
+                                   (company, queue_id)).fetchone()
             after = dict(c.execute("SELECT * FROM queue_leases WHERE queue_id = ?",
                                    (queue_id,)).fetchone())
-            _audit(c, "ack", actor or worker, request_id, queue_id, "worker=%s" % worker,
-                   dict(lease), after)
+            after["task_status"] = after_task["status"]
+            _audit(c, company, "ack", actor or worker, request_id, queue_id, "worker=%s" % worker,
+                   before, after)
             c.execute("COMMIT")
             return after
         except Exception:
@@ -681,20 +827,22 @@ def expire_leases(company, request_id, actor="coo-sweep"):
     Returns a list of {queue_id, action} where action is 'requeued' or 'dead-lettered'.
     """
     _validate_company(company)
+    request_id = _require_request_id(request_id)
     with _lock:
         c = _conn()
         try:
             c.execute("BEGIN IMMEDIATE")
-            prior = _replay(c, request_id)
+            prior = _replay(c, company, "expire-lease", request_id)
             if prior is not None:
                 c.execute("COMMIT")
                 return prior
             now = _now()
             rows = c.execute(
-                "SELECT t.*, l.lease_expires_at FROM queue_tasks t"
+                "SELECT t.*, l.lease_expires_at, l.ack_due_at, l.acknowledged FROM queue_tasks t"
                 " JOIN queue_leases l ON l.queue_id = t.queue_id"
-                " WHERE t.company = ? AND t.status = 'in-progress' AND l.lease_expires_at < ?",
-                (company, now)).fetchall()
+                " WHERE t.company = ? AND ((l.acknowledged = 0 AND (l.ack_due_at < ? OR l.lease_expires_at < ?)) "
+                "OR (l.acknowledged = 1 AND t.status = 'in-progress' AND l.lease_expires_at < ?))",
+                (company, now, now, now)).fetchall()
             out = []
             for r in rows:
                 qid = r["queue_id"]
@@ -704,22 +852,22 @@ def expire_leases(company, request_id, actor="coo-sweep"):
                     c.execute("UPDATE queue_tasks SET status = 'blocked', position = ?,"
                               " last_error = ?, updated_at = ?, version = version + 1"
                               " WHERE queue_id = ?",
-                              (pos, "lease expired after %s attempts" % r["attempts"], now, qid))
+                              (pos, "lease/ack deadline expired after %s attempt(s)" % r["attempts"], now, qid))
                     action = "dead-lettered"
                 else:
                     pos = _next_position(c, company, "ready")
                     c.execute("UPDATE queue_tasks SET status = 'ready', position = ?,"
                               " last_error = ?, updated_at = ?, version = version + 1"
                               " WHERE queue_id = ?",
-                              (pos, "lease expired; requeued", now, qid))
+                              (pos, "lease/ack deadline expired; requeued", now, qid))
                     action = "requeued"
                 c.execute("DELETE FROM queue_leases WHERE queue_id = ?", (qid,))
                 after = _row_to_task(c.execute("SELECT * FROM queue_tasks WHERE queue_id = ?",
                                                (qid,)).fetchone())
-                _audit(c, action, actor, "%s:%s" % (request_id, qid), qid,
+                _audit(c, company, action, actor, "%s:%s" % (request_id, qid), qid,
                        "lease expired", before, after)
                 out.append({"queue_id": qid, "action": action})
-            _audit(c, "expire-lease", actor, request_id, None, "sweep", None, out)
+            _audit(c, company, "expire-lease", actor, request_id, None, "sweep", None, out, resource_key="")
             c.execute("COMMIT")
             return out
         except Exception:
@@ -736,22 +884,28 @@ def release(company, queue_id, worker, request_id, to_status="ready", actor=None
     """Release a lease back to a lane (cancellation / worker handback)."""
     _validate_company(company)
     _validate_lane(to_status)
+    request_id = _require_request_id(request_id)
     with _lock:
         c = _conn()
         try:
             c.execute("BEGIN IMMEDIATE")
-            prior = _replay(c, request_id)
+            prior = _replay(c, company, "release", request_id, queue_id)
             if prior is not None:
                 c.execute("COMMIT")
                 return prior
-            lease = c.execute("SELECT * FROM queue_leases WHERE queue_id = ?",
-                              (queue_id,)).fetchone()
-            if lease is not None and lease["worker"] != worker:
-                raise Conflict("lease held by %s, not %s" % (lease["worker"], worker))
+            if to_status not in ("ready", "review", "blocked"):
+                raise ValidationError("worker handback may target only ready, review, or blocked")
             r = c.execute("SELECT * FROM queue_tasks WHERE company = ? AND queue_id = ?",
                           (company, queue_id)).fetchone()
             if r is None:
                 raise NotFound("no such task: %s" % queue_id)
+            lease = c.execute("SELECT l.* FROM queue_leases l JOIN queue_tasks t "
+                              "ON t.queue_id = l.queue_id WHERE l.queue_id = ? AND t.company = ?",
+                              (queue_id, company)).fetchone()
+            if lease is None:
+                raise NotFound("no active lease for %s" % queue_id)
+            if lease["worker"] != worker:
+                raise Conflict("lease is not held by this worker")
             before = _row_to_task(r)
             pos = _next_position(c, company, to_status)
             c.execute("UPDATE queue_tasks SET status = ?, position = ?, updated_at = ?,"
@@ -760,7 +914,7 @@ def release(company, queue_id, worker, request_id, to_status="ready", actor=None
             c.execute("DELETE FROM queue_leases WHERE queue_id = ?", (queue_id,))
             after = _row_to_task(c.execute("SELECT * FROM queue_tasks WHERE queue_id = ?",
                                            (queue_id,)).fetchone())
-            _audit(c, "release", actor or worker, request_id, queue_id,
+            _audit(c, company, "release", actor or worker, request_id, queue_id,
                    "to=%s" % to_status, before, after)
             c.execute("COMMIT")
             return after

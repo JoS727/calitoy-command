@@ -153,6 +153,8 @@
         state.data = d;
         state.csrf = d.csrf || state.csrf;
         state.stale = false;
+        var staleBanner = document.getElementById("qStale");
+        if (staleBanner) staleBanner.classList.remove("show");
         render();
       })
       .catch(function (e) {
@@ -191,24 +193,26 @@
       .catch(function (e) { alert("Stop failed: " + e.message); });
   }
 
-  function move(qid, status) {
-    post("/api/queue/" + qid + "/transition", { status: status })
+  function move(qid, status, version) {
+    post("/api/queue/" + qid + "/transition", { status: status, expected_version: version })
       .catch(function (e) { alert("Move failed: " + e.message); });
   }
 
-  function reorder(status, order) {
-    post("/api/queue/reorder", { status: status, order: order })
+  function reorder(status, order, laneTasks) {
+    var versions = {};
+    (laneTasks || []).forEach(function (t) { versions[t.queue_id] = t.version; });
+    post("/api/queue/reorder", { status: status, order: order, expected_versions: versions })
       .catch(function (e) { alert("Reorder failed: " + e.message); });
   }
 
-  function archive(qid, on) {
+  function archive(qid, on, version) {
     if (on && !confirm("Archive this task? It is hidden, not deleted, and can be restored.")) return;
-    post("/api/queue/" + qid + "/archive", { archived: on })
+    post("/api/queue/" + qid + "/archive", { archived: on, expected_version: version })
       .catch(function (e) { alert("Archive failed: " + e.message); });
   }
 
-  function setPriority(qid, pc) {
-    post("/api/queue/" + qid + "/update", { priority_class: pc })
+  function setPriority(qid, pc, version) {
+    post("/api/queue/" + qid + "/update", { priority_class: pc, expected_version: version })
       .catch(function (e) { alert("Priority failed: " + e.message); });
   }
 
@@ -238,18 +242,20 @@
 
     var acts = el("div", "acts");
     var up = el("button", null, "↑");
+    up.dataset.focusKey = t.queue_id + ":up";
     up.onclick = function () {
       if (idx === 0) return;
       var o = laneTasks.map(function (x) { return x.queue_id; });
       o.splice(idx - 1, 0, o.splice(idx, 1)[0]);
-      reorder(lane, o);
+      reorder(lane, o, laneTasks);
     };
     var dn = el("button", null, "↓");
+    dn.dataset.focusKey = t.queue_id + ":down";
     dn.onclick = function () {
       if (idx === laneTasks.length - 1) return;
       var o = laneTasks.map(function (x) { return x.queue_id; });
       o.splice(idx + 1, 0, o.splice(idx, 1)[0]);
-      reorder(lane, o);
+      reorder(lane, o, laneTasks);
     };
     acts.appendChild(up);
     acts.appendChild(dn);
@@ -263,7 +269,8 @@
       if (l === lane) o.selected = true;
       sel.appendChild(o);
     });
-    sel.onchange = function () { move(t.queue_id, sel.value); };
+    sel.dataset.focusKey = t.queue_id + ":lane";
+    sel.onchange = function () { move(t.queue_id, sel.value, t.version); };
     acts.appendChild(sel);
 
     var ps = el("select");
@@ -274,11 +281,12 @@
       if (p === t.priority_class) o.selected = true;
       ps.appendChild(o);
     });
-    ps.onchange = function () { setPriority(t.queue_id, ps.value); };
+    ps.dataset.focusKey = t.queue_id + ":priority";
+    ps.onchange = function () { setPriority(t.queue_id, ps.value, t.version); };
     acts.appendChild(ps);
 
     var ar = el("button", null, "archive");
-    ar.onclick = function () { archive(t.queue_id, true); };
+    ar.onclick = function () { archive(t.queue_id, true, t.version); };
     acts.appendChild(ar);
     c.appendChild(acts);
 
@@ -292,10 +300,12 @@
       e.preventDefault();
       if (!state.drag || state.drag.lane !== lane || state.drag.qid === t.queue_id) return;
       var o = laneTasks.map(function (x) { return x.queue_id; });
-      o.splice(o.indexOf(state.drag.qid), 1);
+      var from = o.indexOf(state.drag.qid);
+      if (from < 0) return;
+      o.splice(from, 1);
       o.splice(idx, 0, state.drag.qid);
       state.drag = null;
-      reorder(lane, o);
+      reorder(lane, o, laneTasks);
     });
     return c;
   }
@@ -312,6 +322,8 @@
     var q = (document.getElementById("qSearch").value || "").toLowerCase();
     var fp = document.getElementById("qFilterPrio").value;
     var body = document.getElementById("qBody");
+    var focused = document.activeElement;
+    var focusKey = focused && body.contains(focused) ? focused.getAttribute("data-focus-key") : null;
     body.innerHTML = "";
 
     LANES.forEach(function (lane) {
@@ -329,10 +341,19 @@
       if (!tasks.length) {
         sec.appendChild(el("div", "qempty", "—"));
       } else {
-        tasks.forEach(function (t, i) { sec.appendChild(card(t, lane, i, tasks)); });
+        tasks.forEach(function (t) { sec.appendChild(card(t, lane, all.indexOf(t), all)); });
       }
       body.appendChild(sec);
     });
+    if (focusKey) {
+      var controls = body.querySelectorAll("[data-focus-key]");
+      for (var i = 0; i < controls.length; i++) {
+        if (controls[i].getAttribute("data-focus-key") === focusKey) {
+          controls[i].focus();
+          break;
+        }
+      }
+    }
   }
 
   function boot() {

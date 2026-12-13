@@ -2,7 +2,6 @@
 import os
 import sys
 import tempfile
-import types
 import unittest
 from unittest import mock
 
@@ -25,11 +24,6 @@ class QueueHttpE2ETest(unittest.TestCase):
         self.before = Q.board("calitoy")
         self.before.pop("generated_at")
         self.audit = Q.audit_history("calitoy")
-        # Match the existing route tests' workaround for the missing area_detail module.
-        stub = types.ModuleType("area_detail")
-        self.modules = mock.patch.dict(sys.modules, {"area_detail": stub})
-        self.modules.start()
-        self.addCleanup(self.modules.stop)
 
     def assert_existing_queue_unchanged(self):
         board = Q.board("calitoy")

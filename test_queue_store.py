@@ -4,6 +4,7 @@ Offline tests for the durable Monitor queue store — no network, no server.
 Run:
     python3 -m unittest test_queue_store -v
 """
+import json
 import os
 import shutil
 import tempfile
@@ -144,7 +145,11 @@ class LeaseTest(QueueTestBase):
         Q.transition("calitoy", t["queue_id"], "ready", "tr1")
         claimed = Q.claim("calitoy", "worker-1", "cl1")
         self.assertEqual(claimed["queue_id"], t["queue_id"])
-        self.assertEqual(claimed["status"], "in-progress")
+        self.assertEqual(claimed["status"], "ready")
+        self.assertEqual(claimed["reservation_status"], "reserved-awaiting-ack")
+        self.assertEqual(Q.counts("calitoy")["in-progress"], 0)
+        Q.acknowledge("calitoy", t["queue_id"], "worker-1", "ack1")
+        self.assertEqual(Q.get_task("calitoy", t["queue_id"])["status"], "in-progress")
         self.assertEqual(claimed["attempts"], 1)
 
     def test_claim_is_idempotent(self):
@@ -153,7 +158,8 @@ class LeaseTest(QueueTestBase):
         a = Q.claim("calitoy", "worker-1", "cl1")
         b = Q.claim("calitoy", "worker-1", "cl1")
         self.assertEqual(a["queue_id"], b["queue_id"])
-        self.assertEqual(Q.counts("calitoy")["in-progress"], 1)
+        self.assertEqual(Q.counts("calitoy")["ready"], 1)
+        self.assertIsNone(Q.claim("calitoy", "worker-2", "cl2"))
 
     def test_claim_empty_lane_returns_none(self):
         self.assertIsNone(Q.claim("calitoy", "worker-1", "cl-empty"))
@@ -240,3 +246,135 @@ class BoardTest(QueueTestBase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class QueueSecurityRegressionTest(QueueTestBase):
+    def test_same_request_id_is_scoped_by_company(self):
+        a = Q.create_task("calitoy", "Cal task", "shared-id")
+        b = Q.create_task("tarosyn", "Tar task", "shared-id")
+        self.assertNotEqual(a["queue_id"], b["queue_id"])
+        self.assertEqual(Q.get_task("tarosyn", b["queue_id"])["title"], "Tar task")
+
+    def test_same_request_id_is_scoped_by_action_and_resource(self):
+        a = self.mk("a", rid="create-a")
+        b = self.mk("b", rid="create-b")
+        Q.transition("calitoy", a["queue_id"], "ready", "shared-action")
+        Q.transition("calitoy", b["queue_id"], "ready", "shared-action")
+        self.assertEqual(Q.get_task("calitoy", a["queue_id"])["status"], "ready")
+        self.assertEqual(Q.get_task("calitoy", b["queue_id"])["status"], "ready")
+
+    def test_cross_company_ack_does_not_reveal_other_lease(self):
+        t = self.mk("cal", company="calitoy", rid="ack-cross-create")
+        Q.transition("calitoy", t["queue_id"], "ready", "ack-cross-ready")
+        Q.claim("calitoy", "worker-cal", "ack-cross-claim")
+        with self.assertRaises(Q.NotFound):
+            Q.acknowledge("tarosyn", t["queue_id"], "worker-cal", "ack-cross-request")
+
+    def test_unacknowledged_reservation_expires_at_ack_deadline(self):
+        t = self.mk("ack deadline", rid="ack-deadline-create")
+        Q.transition("calitoy", t["queue_id"], "ready", "ack-deadline-ready")
+        Q.claim("calitoy", "worker", "ack-deadline-claim", ack_seconds=-1)
+        result = Q.expire_leases("calitoy", "ack-deadline-sweep")
+        self.assertEqual(result[0]["action"], "requeued")
+        self.assertEqual(Q.get_task("calitoy", t["queue_id"])["status"], "ready")
+
+    def test_transition_noop_is_replay_safe(self):
+        t = self.mk("noop", rid="noop-create")
+        Q.transition("calitoy", t["queue_id"], "ready", "noop-transition")
+        same = Q.transition("calitoy", t["queue_id"], "ready", "noop-transition")
+        Q.transition("calitoy", t["queue_id"], "blocked", "later-transition")
+        replay = Q.transition("calitoy", t["queue_id"], "ready", "noop-transition")
+        self.assertEqual(same["status"], "ready")
+        self.assertEqual(replay["status"], "ready")
+        self.assertEqual(Q.get_task("calitoy", t["queue_id"])["status"], "blocked")
+
+    def test_reorder_audit_records_real_previous_positions(self):
+        a = self.mk("a", rid="pos-a")
+        b = self.mk("b", rid="pos-b")
+        c = self.mk("c", rid="pos-c")
+        Q.set_archived("calitoy", b["queue_id"], True, "pos-archive")
+        Q.reorder("calitoy", "backlog", [c["queue_id"], a["queue_id"]], "pos-reorder")
+        event = next(e for e in Q.audit_history("calitoy") if e["action"] == "reorder")
+        self.assertEqual(event["before_json"], {a["queue_id"]: 0, c["queue_id"]: 2})
+
+    def test_audit_global_events_are_company_scoped(self):
+        Q.emergency_stop("calitoy", True, "same-stop", reason="cal-only")
+        Q.emergency_stop("tarosyn", True, "same-stop", reason="tar-only")
+        cal = Q.audit_history("calitoy")
+        tar = Q.audit_history("tarosyn")
+        self.assertTrue(all(e["company"] == "calitoy" for e in cal))
+        self.assertTrue(all(e["company"] == "tarosyn" for e in tar))
+        self.assertEqual([e["reason"] for e in cal if e["action"] == "stop"], ["cal-only"])
+        self.assertEqual([e["reason"] for e in tar if e["action"] == "stop"], ["tar-only"])
+
+    def test_claim_no_work_replay_stays_empty_after_task_arrives(self):
+        self.assertIsNone(Q.claim("calitoy", "worker", "empty-once"))
+        t = self.mk("later", rid="later-create")
+        Q.transition("calitoy", t["queue_id"], "ready", "later-ready")
+        self.assertIsNone(Q.claim("calitoy", "worker", "empty-once"))
+        self.assertEqual(Q.get_task("calitoy", t["queue_id"])["status"], "ready")
+
+    def test_leased_task_cannot_be_updated_or_moved(self):
+        t = self.mk("leased", rid="lease-create")
+        Q.transition("calitoy", t["queue_id"], "ready", "lease-ready")
+        Q.claim("calitoy", "worker", "lease-claim")
+        with self.assertRaises(Q.Conflict):
+            Q.update_task("calitoy", t["queue_id"], "lease-edit", title="overwrite")
+        with self.assertRaises(Q.Conflict):
+            Q.transition("calitoy", t["queue_id"], "backlog", "lease-move")
+        with self.assertRaises(Q.Conflict):
+            Q.set_archived("calitoy", t["queue_id"], True, "lease-archive")
+
+    def test_worker_cannot_release_to_done(self):
+        t = self.mk("leased", rid="done-create")
+        Q.transition("calitoy", t["queue_id"], "ready", "done-ready")
+        Q.claim("calitoy", "worker", "done-claim")
+        with self.assertRaises(Q.ValidationError):
+            Q.release("calitoy", t["queue_id"], "worker", "done-release", to_status="done")
+
+    def test_blank_request_ids_rejected(self):
+        with self.assertRaises(Q.ValidationError):
+            Q.transition("calitoy", self.mk("x")["queue_id"], "ready", "  ")
+
+    def test_invalid_array_fields_rejected(self):
+        with self.assertRaises(Q.ValidationError):
+            Q.create_task("calitoy", "bad deps", "bad-deps", deps="q-id")
+        with self.assertRaises(Q.ValidationError):
+            Q.update_task("calitoy", self.mk("x")["queue_id"], "bad-rationale",
+                          priority_rationale="not-an-array")
+
+
+class AuditMigrationTest(unittest.TestCase):
+    def test_legacy_global_request_id_table_is_rebuilt_and_tenant_scoped(self):
+        tmp = tempfile.TemporaryDirectory(prefix="cc_audit_migration_")
+        self.addCleanup(tmp.cleanup)
+        old_dir, old_db = Q.QUEUE_DIR, Q.DB_PATH
+        try:
+            Q.QUEUE_DIR = tmp.name
+            Q.DB_PATH = os.path.join(tmp.name, "queue.db")
+            import sqlite3
+            c = sqlite3.connect(Q.DB_PATH)
+            c.execute("CREATE TABLE queue_audit (seq INTEGER PRIMARY KEY AUTOINCREMENT, ts TEXT NOT NULL, "
+                      "queue_id TEXT, action TEXT NOT NULL, actor TEXT NOT NULL, request_id TEXT NOT NULL UNIQUE, "
+                      "reason TEXT DEFAULT '', before_json TEXT, after_json TEXT)")
+            c.execute("INSERT INTO queue_audit (ts,queue_id,action,actor,request_id,reason,before_json,after_json) "
+                      "VALUES (?,?,?,?,?,?,?,?)", ("2026-12-12T00:00:00Z", None, "stop", "founder", "old-stop",
+                      "cal-only", json.dumps({"company":"calitoy","stopped":True}),
+                      json.dumps({"company":"calitoy","stopped":True})))
+            old_task = {"queue_id":"q-legacy", "company":"calitoy", "title":"Legacy task",
+                        "status":"backlog", "version":1, "priority_class":"P3", "deps":[],
+                        "priority_rationale":[], "pinned":False, "archived":False}
+            c.execute("INSERT INTO queue_audit (ts,queue_id,action,actor,request_id,reason,before_json,after_json) "
+                      "VALUES (?,?,?,?,?,?,?,?)", ("2026-12-12T00:01:00Z", "q-legacy", "create", "founder",
+                      "old-create", "", None, json.dumps(old_task)))
+            c.commit(); c.close()
+            Q.init_db()
+            cal = Q.audit_history("calitoy")
+            tar = Q.audit_history("tarosyn")
+            self.assertEqual(len(cal), 2)
+            self.assertEqual(cal[0]["company"], "calitoy")
+            self.assertEqual(tar, [])
+            replay = Q.create_task("calitoy", "different title", "old-create")
+            self.assertEqual(replay["title"], "Legacy task")
+        finally:
+            Q.QUEUE_DIR, Q.DB_PATH = old_dir, old_db

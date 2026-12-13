@@ -480,6 +480,8 @@ def api_queue_update(queue_id):
     fields = {k: v for k, v in data.items()
               if k not in ("company", "request_id", "reason", "expected_version")}
     try:
+        if data.get("expected_version") is None:
+            return jsonify({"error": "expected_version is required; refresh the task"}), 409
         task = queue_store.update_task(
             company, queue_id, data.get("request_id", ""),
             actor=OWNER_EMAIL or "founder", reason=data.get("reason", ""),
@@ -496,10 +498,12 @@ def api_queue_reorder():
         return err
     company, data = g
     try:
+        if not isinstance(data.get("expected_versions"), dict):
+            return jsonify({"error": "expected_versions is required; refresh the queue"}), 409
         out = queue_store.reorder(
             company, data.get("status", ""), data.get("order") or [],
             data.get("request_id", ""), actor=OWNER_EMAIL or "founder",
-            reason=data.get("reason", ""))
+            reason=data.get("reason", ""), expected_versions=data.get("expected_versions"))
         return jsonify({"ok": True, "result": out})
     except queue_store.QueueError as e:
         return jsonify({"error": str(e)}), 400
@@ -512,9 +516,12 @@ def api_queue_transition(queue_id):
         return err
     company, data = g
     try:
+        if data.get("expected_version") is None:
+            return jsonify({"error": "expected_version is required; refresh the task"}), 409
         task = queue_store.transition(
             company, queue_id, data.get("status", ""), data.get("request_id", ""),
-            actor=OWNER_EMAIL or "founder", reason=data.get("reason", ""))
+            actor=OWNER_EMAIL or "founder", reason=data.get("reason", ""),
+            expected_version=data.get("expected_version"))
         return jsonify({"ok": True, "task": task})
     except queue_store.QueueError as e:
         return jsonify({"error": str(e)}), 400
@@ -527,9 +534,12 @@ def api_queue_archive(queue_id):
         return err
     company, data = g
     try:
+        if data.get("expected_version") is None:
+            return jsonify({"error": "expected_version is required; refresh the task"}), 409
         task = queue_store.set_archived(
             company, queue_id, bool(data.get("archived", True)), data.get("request_id", ""),
-            actor=OWNER_EMAIL or "founder", reason=data.get("reason", ""))
+            actor=OWNER_EMAIL or "founder", reason=data.get("reason", ""),
+            expected_version=data.get("expected_version"))
         return jsonify({"ok": True, "task": task})
     except queue_store.QueueError as e:
         return jsonify({"error": str(e)}), 400
