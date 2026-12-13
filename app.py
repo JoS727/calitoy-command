@@ -2,7 +2,7 @@
 Calitoy Command Center — single-user, text-based, mobile web app for 7.calitoy.com.
 
 Owner-only. Routes the owner's prompts to the OVH team, CALQ, this Mac, the
-SuperComputer (the agent), and the core8 VPS; fills in GitHub when necessary; and
+and the SuperComputer (the agent); fills in GitHub when necessary; and
 auto-updates a running board so nothing is ever lost.
 
 Access control (two layers, owner-only either way):

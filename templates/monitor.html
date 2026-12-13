@@ -252,7 +252,7 @@ function render(data){
   jevEl.textContent=data.jev_score;
   jevEl.className='jev'+(data.jev_score<40?' bad':data.jev_score<70?' low':'');
   document.getElementById('cycle').textContent=data.cycle??'–';
-  document.getElementById('hb').textContent=(data.hb_age_min==null?'–':data.hb_age_min+'m');
+  document.getElementById('hb').textContent=(data.hb_age_min==null?'–':data.hb_age_min+'m')+(data.stale?' · STALE (no CALQ report)':'')+' · '+(data.active_tasks??0)+' tasks (not Hermes headcount)';
   document.getElementById('resp').textContent=data.responsive?'OK':'DOWN';
   document.getElementById('bc').textContent=data.blocker_count;
   document.getElementById('upd').textContent=(data.pst||new Date().toLocaleTimeString());
@@ -388,7 +388,7 @@ async function renderOverview(){
       <div class="kpi ${jevC}"><div class="v">${esc(L.jev)}</div><div class="l">JEV</div></div>
       <div class="kpi"><div class="v">${esc(L.cycle)}</div><div class="l">Cycle</div></div>
       <div class="kpi ${L.blocker_count>0?'bad':'good'}"><div class="v">${esc(L.blocker_count)}</div><div class="l">Blockers</div></div>
-      <div class="kpi ${L.hb_age_min!=null&&L.hb_age_min<130?'good':'warn'}"><div class="v">${L.hb_age_min==null?'–':(+L.hb_age_min).toFixed(0)+'m'}</div><div class="l">Heartbeat</div></div>
+      <div class="kpi ${L.hb_age_min!=null&&L.hb_age_min<90?'good':'bad'}"><div class="v">${L.hb_age_min==null?'–':(+L.hb_age_min).toFixed(0)+'m'}</div><div class="l">Heartbeat</div></div>
       <div class="kpi ${L.responsive?'good':'bad'}"><div class="v">${L.responsive?'OK':'DOWN'}</div><div class="l">Worker</div></div>
       <div class="kpi"><div class="v" style="font-size:12px;font-weight:600">${esc(L.pst||'')}</div><div class="l">Updated</div></div>
     </div>`;

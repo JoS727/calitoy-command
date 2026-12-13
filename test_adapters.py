@@ -42,7 +42,7 @@ def test_all_adapters_return_valid_shape():
 
 def test_unconfigured_channels_are_inert():
     """Network channels with nothing configured fail safe as 'inert' (nothing lost)."""
-    for name in ("core8", "github", "ovh_team", "calq", "mac"):
+    for name in ("github", "ovh_team", "calq", "mac"):
         res = adapters.ADAPTERS[name]({}, "hello", {})
         assert res["status"] == "inert", f"{name}: expected inert, got {res}"
 
