@@ -73,27 +73,6 @@ def send_supercomputer(cfg, prompt, meta):
         return {"status": "error", "detail": str(e)}
 
 
-# ------------------------------------------------------------------------ core8
-def send_core8(cfg, prompt, meta):
-    host = cfg.get("CORE8_HOST"); user = cfg.get("CORE8_USER", "root")
-    port = cfg.get("CORE8_SSH_PORT", "22"); key = cfg.get("CORE8_KEY")
-    remote = cfg.get("CORE8_REMOTE_INBOX", "/root/command_inbox.jsonl")
-    if not host:
-        return {"status": "inert", "detail": "CORE8_HOST not set"}
-    payload = json.dumps({"ts": _now(), "from": "7.calitoy.com", "prompt": prompt, "meta": meta})
-    # Append the JSON line to the remote inbox over ssh (stdin), no TTY.
-    cmd = (f"printf %s {_shq(payload + chr(10))} | ssh -i {_shq(key)} -p {port} "
-           f"-o StrictHostKeyChecking=no -o ConnectTimeout=12 -o BatchMode=yes "
-           f"{user}@{host} {_shq('cat >> ' + remote)}")
-    rc, out, err = _run(cmd, timeout=25)
-    if rc == 0:
-        return {"status": "ok", "detail": f"queued on core8 ({remote})"}
-    reason = err or out or f"rc={rc}"
-    if "permission denied" in reason.lower() or "publickey" in reason.lower():
-        return {"status": "error", "detail": "core8 SSH key not authorized yet — authorize ~/.ssh/core8.pub on core8"}
-    return {"status": "error", "detail": reason[:160]}
-
-
 def _shq(s):
     return "'" + s.replace("'", "'\\''") + "'"
 
@@ -185,7 +164,6 @@ def _send_platform_email(to, subject, body):
 
 ADAPTERS = {
     "supercomputer": send_supercomputer,
-    "core8": send_core8,
     "github": send_github,
     "ovh_team": send_ovh_team,
     "calq": send_calq,
@@ -194,7 +172,6 @@ ADAPTERS = {
 
 LABELS = {
     "supercomputer": "SuperComputer (agent)",
-    "core8": "core8 (OVH VPS)",
     "github": "GitHub",
     "ovh_team": "OVH team",
     "calq": "CALQ",

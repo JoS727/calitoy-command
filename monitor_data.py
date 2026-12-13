@@ -46,6 +46,8 @@ def _load_jsonl(path, limit=None):
 # ---- Hermes offices (big groups). Headcount = capacity slots; dots light up
 #      with live activity. Capacity is illustrative until per-worker telemetry
 #      is wired — the view caps rendering so it never slows the loop. -----------
+STALE_AFTER_MIN = float(os.environ.get("MONITOR_STALE_AFTER_MIN", "90"))
+
 OFFICES = [
     ("off_content", "Hermes · Content", "ops_muse",  6),
     ("off_media",   "Hermes · Media",   "ops_muse",  6),
@@ -154,11 +156,16 @@ def build():
     # --- JEV score: health rollup shown on the exec tier ------------------
     responsive = latest.get("worker_responsive", True)
     hb = _age_min(latest.get("ts", "")) if latest.get("ts") else None
+    # Hourly cadence (temporary until Tarosyn launch): a report older than
+    # STALE_AFTER_MIN means CALQ stopped; stale tasks must not light worker dots.
+    stale = hb is None or hb > STALE_AFTER_MIN
+    if stale:
+        done_cnt = work_cnt = 0; movements = []
     done_ratio = (done_cnt / total_items) if total_items else 1.0
     jev = 100
     jev -= 25 * len(office_blockers)
     jev -= 0 if responsive else 30
-    jev -= 0 if (hb is None or hb < 130) else 15
+    jev -= 15 if stale else 0
     jev = max(5, min(100, round(jev * (0.6 + 0.4 * done_ratio))))
 
     # ---- build nodes -----------------------------------------------------
@@ -252,6 +259,12 @@ def build():
         "hb_age_min": round(hb, 1) if hb is not None else None,
         "jev_score": jev,
         "blocker_count": len(office_blockers),
+        "stale": stale,
+        "stale_after_min": STALE_AFTER_MIN,
+        # Dots = tasks in the latest CALQ cycle, NOT a Hermes headcount.
+        # No per-worker Hermes telemetry is wired yet.
+        "active_tasks": work_cnt + done_cnt,
+        "hermes_telemetry": None,
         "nodes": nodes,
         "edges": edges,
     }
