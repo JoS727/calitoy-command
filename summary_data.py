@@ -19,6 +19,7 @@ import json
 import os
 import time
 import datetime as dt
+from report_feed import load_reports
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 HOURLY = os.path.expanduser("~/shared/comms/hourly_reports.jsonl")
@@ -114,7 +115,7 @@ def summarize(window="day", with_headline=True):
     window = window if window in WINDOWS else "day"
     now = _now()
 
-    hourly = _load_jsonl(HOURLY)
+    hourly = load_reports()
     ledger = _load_jsonl(LEDGER)
     resolutions = _load_jsonl(RESOLUTIONS)
 

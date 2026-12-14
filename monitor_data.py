@@ -19,6 +19,7 @@ Live sources:
   board/ledger.jsonl                  -> worker activity (speed / movement)
 """
 import json, os, datetime as dt, re, time, subprocess, urllib.request
+from report_feed import load_reports
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 SHARED = os.path.abspath(os.path.join(ROOT, "..", "shared"))
@@ -130,7 +131,7 @@ def _blocker_live_resolved(desc, category):
 
 def build():
     state   = _load_json(_p(SHARED, "comms", "hourly_state.json"), {})
-    reports = _load_jsonl(_p(SHARED, "comms", "hourly_reports.jsonl"), limit=1)
+    reports = load_reports(limit=1)
     latest  = reports[-1] if reports else {}
     assigns = latest.get("assignments", []) or []
 
@@ -152,6 +153,13 @@ def build():
             continue   # PR already merged/closed -> stale, auto-suppress
         off = _office_for_blocker(desc, cat)
         office_blockers[off] = desc or cat or "blocked"
+    # CALQ repo feed carries escalated blockers per cycle (Contents-API path).
+    for b in (latest.get("blockers") or []):
+        desc = b.get("desc") or b.get("item_id") or "blocked"
+        cat = b.get("category", "")
+        if _blocker_live_resolved(desc, cat):
+            continue
+        office_blockers.setdefault(_office_for_blocker(desc, cat), desc)
 
     # --- JEV score: health rollup shown on the exec tier ------------------
     responsive = latest.get("worker_responsive", True)
@@ -333,7 +341,7 @@ def compute_project_heat():
     """
     snap = build()
     nodes = {n["id"]: n for n in snap.get("nodes", [])}
-    reports = _load_jsonl(_p(SHARED, "comms", "hourly_reports.jsonl"), limit=24)
+    reports = load_reports(limit=24)
     ledger = _load_jsonl(_p(ROOT, "board", "ledger.jsonl"), limit=24)
 
     off_last, global_ts = _office_last_activity(reports)
