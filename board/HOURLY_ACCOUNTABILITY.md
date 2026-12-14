@@ -1,3 +1,64 @@
+# CALQ Hourly Accountability
+**2026-12-13 21:58 PST** | Cycle #35
+
+## Blockers
+- 🔴 **[TRN-029]** CORE | Tarosyn P0 #29: Cards-first iOS relaunch | ESCALATED — no progress, same-owner reassignment blocked (assigned since cycle 33). Tarosyn launch is Dec 14 iOS candidate / Dec 15 review / Jan 4 launch.
+- 🔴 **[TRN-032]** CORE | Tarosyn P0 #32: Light/Shadow decks, foils, 300 DPI, NFC | ESCALATED — no progress, same-owner reassignment blocked.
+
+## Assignments This Cycle
+- 🔄 **[TRN-034]** `coordination` → CALQ/OVH | *Tarosyn P0 #34: Fresh affiliate program, new links* | IN_PROGRESS
+  Evidence: `Assigned for OVH worker action — no merged PR yet`
+- 🔄 **[TRN-036]** `coordination` → CALQ/OVH | *Tarosyn P0 #36: Schedule Guardian execution health gaps* | IN_PROGRESS
+  Evidence: `Assigned for OVH worker action — no merged PR yet`
+
+## Reassignments
+No reassignments this cycle.
+
+## 8-Step Accountability Loop
+### CALQ / OVH Worker (core64)
+- Working on: Tarosyn P0 items per new priority directive
+- Completed evidence: Bridge call pending this cycle. OVH worker prior free-text claims flagged UNVERIFIED CLAIM — no linked merged PR or commit SHA provided.
+- Blocked: None reported
+
+### Hermes (GitHub)
+- Eligible PR #40 (feat/booster, non-draft, CI: pending) — AWAITING FOUNDER APPROVAL
+- Eligible PR #21 (membership/shop, non-draft, CI: checking) — AWAITING FOUNDER APPROVAL
+
+### COO Reassignment
+2 items escalated as blockers (TRN-029, TRN-032). No cross-owner reassignments.
+
+### CALQ Progress vs Priorities
+- PRIORITY: Tarosyn launch (Jan 4; iOS candidate Dec 14 / review Dec 15)
+- SECONDARY: C727 (stays PAPER per founder decision 2026-12-13)
+- 1h loop cycle #35 started 2026-12-13 21:58 PST
+- Assignments: 2 | Reassignments: 0 | Blockers escalated: 2 | OVH Worker: Responsive
+
+### 5 Deliverables Checklist
+Tarosyn P0 items in flight — see Assignments and Blockers above.
+
+## Backlog Summary
+Tarosyn P0 items seeded. C727 secondary (no todo Tarosyn items blocked C727 from reaching).
+Active Tarosyn P0: TRN-029 (ESCALATED), TRN-032 (ESCALATED), TRN-034 (assigned), TRN-036 (assigned)
+
+## Health Checks
+Bridge: Status pending — this cycle run wrote report directly without bridge call. PROBLEM 1 FIX VERIFICATION CYCLE.
+
+## GitHub Pulse
+### Tarosyn-Production
+- PR #40 OPEN: feat(booster): P0 Issue 31 — quarterly sets, sealed packs, purchase limits (non-draft)
+- PR #33 OPEN [DRAFT]: P0 • January 4 founder registration, fresh affiliate links
+- PR #30 OPEN [DRAFT]: P0 • Center the cards, restore the tour and bring Tarosyn's eclipse
+- PR #21 OPEN: Tarosyn membership, Kuu$ shop and iPhone Duo responsive screens
+- Known P0 open issues: #29 (Cards-first iOS), #32 (Light/Shadow decks/foils/300DPI/NFC), #34 (affiliate), #27 (two-lane dev), #36 (Schedule Guardian gaps)
+
+### calitoy-command
+- PR #25 OPEN: feat(queue): durable founder priority queue in the Monitor
+
+## CORE Summary
+Run: 2026-12-13 21:58 PST | Cycle: #35 | Worker: SKIP (fix verification run) | Blockers: 2 | Assignments: 2 | Bridge: SKIP | HB: N/A
+*Priority: Tarosyn launch first. C727 stays PAPER. Schedule Guardian PR #13 merged 2026-12-07. PROBLEM 1 FIX: switched to GitHub Contents API for commits (no git push). No merges or production pushes performed by this loop.*
+
+---
 
 # CALQ 4-Hour Accountability & Assignment Report
 **2026-12-13 14:21 PST** | Cycle #34
