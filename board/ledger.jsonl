@@ -46,3 +46,4 @@
 {"ts": "2026-12-13T22:21:04.782908+00:00", "title": "CALQ 4h Cycle #34 2026-12-13 14:21 PST", "summary": "Worker OK | 0 blockers (0 new) | 2 assigned | 2 reassigned | Bridge OK"}
 {"ts": "2026-12-14T05:58:08+00:00", "title": "CALQ 1h Cycle #35 2026-12-13 21:58 PST", "summary": "Worker OK | 2 blockers escalated (TRN-029, TRN-032) | 2 assigned | 0 reassigned | Tarosyn-first"}
 {"ts": "2026-12-14T20:06:03.286726Z", "title": "CALQ 1h Cycle #36 2026-12-14 12:04 PST", "summary": "0 blockers, 2 assigned (TRN-029/TRN-032 escalated), worker OK"}
+{"ts": "2026-12-14T20:15:11.516475Z", "title": "CALQ 1h Cycle #37 2026-12-14 12:15 PST", "summary": "Automated hourly cycle. Tarosyn-first. Waiting on CALQ bridge provisioning for live worker data."}
