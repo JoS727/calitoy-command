@@ -5,6 +5,7 @@ import json
 import os
 import re
 from datetime import datetime, timezone
+from report_feed import load_reports
 
 try:
     from zoneinfo import ZoneInfo
@@ -63,7 +64,7 @@ def _backlog():
 
 
 def _latest_report():
-    rows = _load_jsonl(os.path.join(SHARED, "hourly_reports.jsonl"))
+    rows = load_reports()
     return rows[-1] if rows else {}
 
 
@@ -264,7 +265,7 @@ def feed(limit=120):
     now = datetime.now(timezone.utc)
 
     # 1) Hourly cycles -> assignments, reassignments, blockers
-    for rec in _load_jsonl(os.path.join(SHARED, "hourly_reports.jsonl")):
+    for rec in load_reports():
         dt = _parse_dt(rec.get("ts"))
         cyc = rec.get("cycle")
         for a in (rec.get("assignments") or []):

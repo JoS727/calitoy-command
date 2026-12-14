@@ -19,6 +19,7 @@ Live sources:
   board/ledger.jsonl                  -> worker activity (speed / movement)
 """
 import json, os, datetime as dt, re, time, subprocess, urllib.request
+from report_feed import load_reports
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 SHARED = os.path.abspath(os.path.join(ROOT, "..", "shared"))
@@ -130,7 +131,7 @@ def _blocker_live_resolved(desc, category):
 
 def build():
     state   = _load_json(_p(SHARED, "comms", "hourly_state.json"), {})
-    reports = _load_jsonl(_p(SHARED, "comms", "hourly_reports.jsonl"), limit=1)
+    reports = load_reports(limit=1)
     latest  = reports[-1] if reports else {}
     assigns = latest.get("assignments", []) or []
 
@@ -333,7 +334,7 @@ def compute_project_heat():
     """
     snap = build()
     nodes = {n["id"]: n for n in snap.get("nodes", [])}
-    reports = _load_jsonl(_p(SHARED, "comms", "hourly_reports.jsonl"), limit=24)
+    reports = load_reports(limit=24)
     ledger = _load_jsonl(_p(ROOT, "board", "ledger.jsonl"), limit=24)
 
     off_last, global_ts = _office_last_activity(reports)
