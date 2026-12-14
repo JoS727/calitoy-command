@@ -1,1 +1,2 @@
 {"ts": "2026-12-14T20:06:03.286726Z", "title": "CALQ 1h Cycle #36 2026-12-14 12:04 PST", "summary": "0 blockers, 2 assigned (TRN-029/TRN-032 escalated), worker OK", "cycle": 36, "commit_sha": "f89ff90fc7b4fec2d9e2dc826767ea5958b6c5e4"}
+{"ts": "2026-12-14T20:15:11.516475Z", "title": "CALQ 1h Cycle #37 2026-12-14 12:15 PST", "summary": "Automated hourly cycle. Tarosyn-first. Waiting on CALQ bridge provisioning for live worker data.", "cycle": 37, "commit_sha": "e7aa7246c45cc6b7a72eacbe0c3c6eb697da0687"}
