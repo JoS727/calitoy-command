@@ -153,6 +153,13 @@ def build():
             continue   # PR already merged/closed -> stale, auto-suppress
         off = _office_for_blocker(desc, cat)
         office_blockers[off] = desc or cat or "blocked"
+    # CALQ repo feed carries escalated blockers per cycle (Contents-API path).
+    for b in (latest.get("blockers") or []):
+        desc = b.get("desc") or b.get("item_id") or "blocked"
+        cat = b.get("category", "")
+        if _blocker_live_resolved(desc, cat):
+            continue
+        office_blockers.setdefault(_office_for_blocker(desc, cat), desc)
 
     # --- JEV score: health rollup shown on the exec tier ------------------
     responsive = latest.get("worker_responsive", True)
