@@ -87,6 +87,24 @@ Access so only the owner can reach it:
 - `app.py` — Flask app, auth gates, routes (`/`, `/login`, `/logout`, `/api/send`, `/api/board`, `/health`).
 - `adapters.py` — dispatch to the six targets.
 - `board.py` — append-only ledger, markdown render, GitHub commit.
+- `github_prs.py` — Monitor GitHub PR desk: review-only Copilot requests, check/review gates, and founder-confirmed squash merge.
 - `config.env` — all configuration (no secrets; the access code lives in the secret store).
 - `templates/` — mobile-first dark UI (`login.html`, `index.html`).
 - `deploy/` — systemd unit, nginx vhosts, idempotent `install.sh`.
+
+
+## GitHub PR desk
+
+The Monitor's **GitHub PRs** panel reads open pull requests from the comma-separated
+`GITHUB_PR_REPOS` setting (defaults to `GITHUB_BOARD_REPO`). It requests GitHub Copilot
+Code Review once per head commit and again when a new commit is pushed. The dedicated
+Copilot code-review API is used; Copilot is not assigned as a coding agent.
+
+`.github/workflows/copilot-review.yml` also requests a review on PR open/reopen, each
+new push, and when a draft becomes ready. It uses the workflow's `GITHUB_TOKEN` with
+`pull-requests: write`.
+
+Merging remains founder-controlled from the Monitor. The server re-fetches the PR,
+requires the same head SHA, completed Copilot review, clean mergeability, and passing
+GitHub check runs/commit statuses, then uses squash merge. GitHub branch protections
+remain authoritative and can still reject a merge.

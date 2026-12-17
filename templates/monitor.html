@@ -133,9 +133,22 @@
   .cyc.open .cb{display:block}
   .evid a{color:var(--blue);font-size:11px;text-decoration:none} .evid a:hover{text-decoration:underline}
   .insp .btn.full{border-color:#2f7bff55;margin-top:14px}
+  .prcard{background:var(--panel2);border:1px solid var(--line);border-radius:11px;padding:11px;margin:10px 0}
+  .prtitle{font-size:13px;font-weight:700;line-height:1.35;margin-bottom:5px}
+  .prmeta{font-size:10.5px;color:var(--sub);line-height:1.5;margin-bottom:8px;overflow-wrap:anywhere}
+  .prstatus{display:flex;gap:6px;flex-wrap:wrap;margin:7px 0}
+  .prtag{border:1px solid var(--line);border-radius:20px;padding:2px 7px;font-size:10px;color:#c8d3dc}
+  .prtag.good{border-color:#1f6845;color:#8be0b5}.prtag.bad{border-color:#7a3030;color:#ffaaaa}
+  .prtag.wait{border-color:#75551d;color:#ffd38a}
+  .practions{display:flex;gap:7px;margin-top:9px}
+  .practions .btn{margin:0;flex:1;text-align:center;padding:8px 9px}
+  .practions .btn.merge{background:#173322;border-color:#246c45;color:#b8f1ce}
+  .practions .btn:disabled{opacity:.38;cursor:not-allowed}
+  .prblock{font-size:10.5px;color:#ffb6b6;line-height:1.45;margin-top:7px}
+  .prnote{font-size:11px;color:var(--sub);line-height:1.45;margin:6px 0 10px}
 </style>
 </head>
-<body>
+<body data-monitor-csrf="{{ csrf_token|default('') }}">
 <header>
   <h1>🧠 Agent Monitor — Neuron Highway</h1>
   <div class="meta">
@@ -146,6 +159,7 @@
     <span>blocked <b id="bc">–</b></span>
     <span>updated <b id="upd">–</b></span>
     <span class="statsbtn" onclick="openOverview()">📊 Live graph</span>
+    <span class="statsbtn" onclick="openPullRequests()">GitHub PRs</span>
   </div>
 </header>
 <div class="legend">
@@ -481,11 +495,86 @@ async function renderConversation(id){
   }catch(e){ body.innerHTML='<div class="hint">Could not load conversation: '+esc(e)+'</div>'; }
 }
 
+let PR_DATA=[];
+let lastPRRefresh=0;
+window.CC_CSRF=document.body.dataset.monitorCsrf||'';
+async function openPullRequests(){
+  document.getElementById('drawer').classList.remove('open');
+  INSP_MODE='pulls'; INSP_AREA=null;
+  document.getElementById('inspTitle').textContent='GitHub Pull Requests';
+  document.getElementById('inspBack').style.display='none';
+  document.getElementById('insp').classList.add('open');
+  document.getElementById('ovl').classList.add('open');
+  await renderPullRequests();
+}
+function prTag(label,state){
+  const cls=state==='success'||state==='complete'?'good':
+    (state==='failed'||state==='changes_requested'||state==='unavailable'?'bad':'wait');
+  return `<span class="prtag ${cls}">${esc(label)}: ${esc(String(state||'unknown').replaceAll('_',' '))}</span>`;
+}
+async function renderPullRequests(){
+  const body=document.getElementById('inspBody');
+  body.innerHTML='<div class="hint">Loading GitHub pull requests…</div>';
+  try{
+    const response=await fetch('/api/github/pulls',{cache:'no-store'});
+    const data=await response.json();
+    if(!response.ok) throw new Error(data.error||('HTTP '+response.status));
+    PR_DATA=data.pull_requests||[];
+    lastPRRefresh=Date.now();
+    let html='<div class="prnote">Copilot is requested through GitHub Code Review only. It is not assigned implementation work. Merge is always a founder action and uses squash merge by default.</div>';
+    if(data.errors&&data.errors.length){
+      html+=data.errors.map(e=>`<div class="prblock">${esc(e.repo||'GitHub')}: ${esc(e.detail)}</div>`).join('');
+    }
+    if(!PR_DATA.length) html+='<div class="hint">No open pull requests found in the Monitor-configured repositories.</div>';
+    PR_DATA.forEach((pr,i)=>{
+      const checks=pr.checks||{}, copilot=pr.copilot||{};
+      html+=`<div class="prcard">
+        <div class="prtitle">${esc(pr.repo)} #${pr.number} · ${esc(pr.title)}</div>
+        <div class="prmeta"><a href="${esc(pr.url)}" target="_blank" rel="noopener" style="color:#83b4ff">Open on GitHub ↗</a><br>${esc(pr.head_ref)} → ${esc(pr.base_ref)}<br>Commit ${esc((pr.head_sha||'').slice(0,12))}</div>
+        <div class="prstatus">${prTag('Copilot',copilot.state)}${prTag('Checks',checks.state)}${prTag('Merge',pr.mergeable_state)}</div>
+        <div class="prnote">${esc(copilot.detail||'')} · ${esc(checks.detail||'')}</div>
+        ${pr.merge_blockers&&pr.merge_blockers.length?`<div class="prblock">Merge blocked: ${pr.merge_blockers.map(esc).join(' · ')}</div>`:''}
+        <div class="practions">
+          <button class="btn" data-pr-action="review" data-pr-index="${i}">${copilot.state==='complete'?'Re-request review':'Request Copilot review'}</button>
+          <button class="btn merge" data-pr-action="merge" data-pr-index="${i}" ${pr.can_merge?'':'disabled'}>Merge</button>
+        </div>
+      </div>`;
+    });
+    body.innerHTML=html;
+    body.querySelectorAll('[data-pr-action]').forEach(btn=>btn.addEventListener('click',function(){
+      const pr=PR_DATA[Number(btn.dataset.prIndex)];
+      if(!pr)return;
+      if(btn.dataset.prAction==='review') requestCopilotReview(pr);
+      else mergeFromMonitor(pr);
+    }));
+  }catch(e){body.innerHTML='<div class="hint">Could not load GitHub PRs: '+esc(e.message||e)+'</div>';}
+}
+async function requestCopilotReview(pr){
+  if(!confirm('Request GitHub Copilot Code Review for '+pr.repo+' #'+pr.number+'? Copilot will review only; it will not implement changes.'))return;
+  try{
+    const r=await fetch('/api/github/pulls/review',{method:'POST',headers:{'Content-Type':'application/json','X-CC-CSRF':(window.CC_CSRF||'')},body:JSON.stringify({repo:pr.repo,number:pr.number,head_sha:pr.head_sha})});
+    const j=await r.json(); if(!r.ok)throw new Error(j.error||j.review?.detail||('HTTP '+r.status));
+    await renderPullRequests();
+  }catch(e){alert('Copilot review request failed: '+(e.message||e));}
+}
+async function mergeFromMonitor(pr){
+  if(!pr.can_merge)return;
+  const message='Merge '+pr.repo+' #'+pr.number+' using squash?\n\n'+pr.title+'\nHead: '+pr.head_sha.slice(0,12)+'\n\nThis is an explicit GitHub merge.';
+  if(!confirm(message))return;
+  try{
+    const r=await fetch('/api/github/pulls/merge',{method:'POST',headers:{'Content-Type':'application/json','X-CC-CSRF':(window.CC_CSRF||'')},body:JSON.stringify({repo:pr.repo,number:pr.number,head_sha:pr.head_sha,merge_method:'squash'})});
+    const j=await r.json(); if(!r.ok)throw new Error(j.error||('HTTP '+r.status));
+    alert('Merged '+pr.repo+' #'+pr.number+'\n'+(j.merge?.sha||''));
+    await renderPullRequests();
+  }catch(e){alert('Merge blocked or failed: '+(e.message||e)); await renderPullRequests();}
+}
+
 async function tick(){
   try{const r=await fetch('/api/monitor',{cache:'no-store'});render(await r.json());}
   catch(e){console.error(e);}
   // live-refresh the overview graph while it's open (don't disturb area/conversation scroll)
   if(INSP_MODE==='overview' && document.getElementById('insp').classList.contains('open')) renderOverview();
+  if(INSP_MODE==='pulls' && document.getElementById('insp').classList.contains('open') && Date.now()-lastPRRefresh>30000) renderPullRequests();
 }
 tick(); setInterval(tick,5000);
 let rt; window.addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>LAST&&render(LAST),150);});
@@ -506,5 +595,9 @@ let rt; window.addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=
 <script src="/static/costs/costs.js?v=2"></script>
 <script src="/static/summary/summary.js"></script>
 <script src="/static/leads/leads.js"></script>
+<!-- Queue: durable founder-editable priority queue (calitoy-command #23).
+     Self-contained: injects its own toggle, CSS and panel; server-side SQLite is the
+     only authority, with a visible stale banner instead of a localStorage fallback. -->
+<script src="/static/queue/queue.js"></script>
 </body>
 </html>
