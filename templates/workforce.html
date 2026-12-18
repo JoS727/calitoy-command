@@ -1,0 +1,374 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Calitoy · Daily operations</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #090f18;
+        color: #f0f4f8;
+        font: 15px/1.5 system-ui;
+        --a: #78ead1;
+        --line: #293746;
+        --muted: #a8bbcf;
+      }
+      main,
+      header {
+        width: min(1390px, 94%);
+        margin: auto;
+      }
+      header,
+      .row,
+      nav {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+      header,
+      .row {
+        justify-content: space-between;
+      }
+      header {
+        padding: 18px 0;
+        border-bottom: 1px solid var(--line);
+      }
+      a,
+      button {
+        color: var(--a);
+        cursor: pointer;
+      }
+      button,
+      input,
+      select {
+        font: inherit;
+        border-radius: 8px;
+        background: #142132;
+        border: 1px solid #33465c;
+        color: inherit;
+        padding: 9px 13px;
+      }
+      button:hover,
+      button[aria-pressed="true"] {
+        border-color: var(--a);
+        color: var(--a);
+      }
+      a {
+        text-underline-offset: 4px;
+      }
+      small,
+      .label,
+      th {
+        font:
+          12px/1.6 ui-monospace,
+          monospace;
+        letter-spacing: 0.05em;
+        color: var(--muted);
+      }
+      .label,
+      th {
+        text-transform: uppercase;
+      }
+      h1,
+      h2,
+      h3,
+      p {
+        margin: 0;
+      }
+      h1 {
+        font-size: clamp(36px, 5vw, 70px);
+        letter-spacing: -0.045em;
+      }
+      h2 {
+        font-size: 21px;
+        letter-spacing: -0.025em;
+        margin: 25px 0 12px;
+      }
+      h3 {
+        font-size: 17px;
+      }
+      p {
+        color: var(--muted);
+        margin: 5px 0;
+        overflow-wrap: anywhere;
+      }
+      section,
+      .panel,
+      details {
+        padding: 17px;
+        border: 1px solid var(--line);
+        border-radius: 13px;
+        background: #101a28;
+        min-width: 0;
+      }
+      section,
+      details {
+        margin: 12px 0;
+      }
+      summary {
+        cursor: pointer;
+      }
+      #space {
+        perspective: 950px;
+      }
+      #scene {
+        transform-origin: 50% 12%;
+      }
+      .hero {
+        background:
+          radial-gradient(ellipse at 82% 110%, #1a3955, transparent 57%),
+          linear-gradient(110deg, #101d2d, #101624);
+        padding: 22px;
+        border-radius: 16px;
+        margin: 16px 0;
+      }
+      .hero b,
+      .accent {
+        color: var(--a);
+      }
+      .lane {
+        flex: 1;
+        height: 2px;
+        background: linear-gradient(90deg, var(--a), #b2a0ff);
+        position: relative;
+        min-width: 40px;
+      }
+      .lane:after {
+        content: "";
+        position: absolute;
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        top: -3px;
+        left: 60%;
+        background: white;
+        box-shadow: 0 0 14px var(--a);
+      }
+      #branch {
+        transform: perspective(400px) rotateY(-15deg);
+        padding: 15px 22px;
+        box-shadow: 8px 8px 0 #233852;
+      }
+      .grid {
+        display: grid;
+        gap: 12px;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+      }
+      .two {
+        grid-template-columns: 1.15fr 1fr;
+      }
+      .three {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+      .chief {
+        text-align: left;
+        width: 100%;
+        background: transparent;
+        border: 0;
+        padding: 0;
+      }
+      .chief strong {
+        font-size: 20px;
+      }
+      .dept {
+        display: block;
+        width: 100%;
+        text-align: left;
+        background: none;
+        border: 0;
+        border-top: 1px solid var(--line);
+        border-radius: 0;
+        padding: 10px 0;
+      }
+      .chief:hover,
+      .dept:hover {
+        color: var(--a);
+      }
+      .green {
+        color: #68e7ac;
+      }
+      .red {
+        color: #ff7881;
+      }
+      .yellow {
+        color: #f6db63;
+      }
+      .orange {
+        color: #ffa758;
+      }
+      .blue {
+        color: #6bbcff;
+      }
+      .pending,
+      .unknown {
+        color: #b3c3d4;
+      }
+      progress {
+        width: 100%;
+        height: 7px;
+        accent-color: var(--a);
+      }
+      .item {
+        border-top: 1px solid var(--line);
+        padding: 10px 0;
+        overflow-wrap: anywhere;
+      }
+      .item:first-child {
+        border: 0;
+      }
+      .scroll {
+        max-height: 330px;
+        overflow: auto;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        text-align: left;
+      }
+      td,
+      th {
+        padding: 7px;
+        border-bottom: 1px solid var(--line);
+      }
+      dialog {
+        background: #101a28;
+        color: inherit;
+        width: min(620px, 96%);
+        border: 1px solid #476074;
+        border-radius: 15px;
+        max-height: 92dvh;
+      }
+      dialog::backdrop {
+        background: #030814bb;
+        backdrop-filter: blur(5px);
+      }
+      #memory {
+        background: #080f19;
+        padding: 14px;
+        margin: 15px 0;
+        font: 14px/1.6 monospace;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+      }
+      form {
+        display: flex;
+        gap: 6px;
+        flex-wrap: wrap;
+      }
+      input {
+        flex: 1;
+        min-width: 140px;
+      }
+      footer {
+        padding: 35px 0;
+      }
+      .warning {
+        color: #ffce90;
+      }
+      @media (max-width: 1000px) {
+        .grid {
+          grid-template-columns: 1fr 1fr;
+        }
+      }
+      @media (max-width: 650px) {
+        .grid {
+          grid-template-columns: 1fr;
+        }
+        .hero {
+          padding: 14px;
+        }
+        #branch {
+          padding: 10px;
+          font-size: 13px;
+        }
+        .lane {
+          min-width: 16px;
+        }
+        header {
+          gap: 8px;
+        }
+        h1 {
+          font-size: 30px;
+        }
+        .row {
+          gap: 8px;
+        }
+        main {
+          width: 93%;
+        }
+        input {
+          font-size: 16px;
+        }
+      }
+      .meter {
+        display: block;
+        height: 4px;
+        background: linear-gradient(
+          to right,
+          currentColor var(--pct),
+          #2b394a var(--pct)
+        );
+        border-radius: 3px;
+        margin: 9px 0;
+      }
+      .panel {
+        overflow-wrap: anywhere;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <strong>◈ &nbsp; CORE &nbsp; / &nbsp; Daily operations</strong>
+      <nav>
+        <a href="/monitor?view=network">Network & controls</a
+        ><a href="/feed">Activity</a><button id="refresh">Refresh</button>
+      </nav>
+    </header>
+    <main>
+      <p id="notice" role="status">Checking reports…</p>
+      <div id="space"><div id="scene"></div></div>
+      <div class="grid two">
+        <section id="billing">Checking portfolio spend…</section>
+        <section id="systems">Checking servers…</section>
+      </div>
+      <details>
+        <summary>Portfolio report · original assignments and blockers</summary>
+        <div id="report"></div>
+      </details>
+      <footer>
+        <small
+          >Owner view · 24-hour coverage at the last snapshot · refreshes every
+          minute</small
+        >
+      </footer>
+    </main>
+    <dialog id="drawer">
+      <div class="row">
+        <b id="title"></b><button id="close">Close ×</button>
+      </div>
+      <div id="body"></div>
+      <div id="terminal">
+        <h2>Terminal</h2>
+        <div id="memory" class="scroll" aria-live="polite"></div>
+        <form id="send">
+          <select id="kind" aria-label="Destination">
+            <option value="chat">Chief</option>
+            <option value="research">Research</option></select
+          ><input
+            required
+            maxlength="2000"
+            id="message"
+            placeholder="Ask about this team's work"
+            aria-label="Message"
+          /><button>Send</button>
+        </form>
+      </div>
+    </dialog>
+    <script src="/static/workforce.js"></script>
+  </body>
+</html>
