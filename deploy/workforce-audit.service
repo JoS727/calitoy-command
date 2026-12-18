@@ -1,0 +1,10 @@
+[Unit]
+Description=Daily Calitoy and Tarosyn evidence coverage checks
+
+[Service]
+Type=oneshot
+User=ubuntu
+UMask=0077
+WorkingDirectory=/home/ubuntu/calitoy-command
+EnvironmentFile=-/etc/calitoy/workforce.env
+ExecStart=/home/ubuntu/calitoy-command/venv/bin/python workforce.py

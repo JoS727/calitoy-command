@@ -25,7 +25,13 @@ import board
 import dashboard_data
 import monitor_data
 import blocker_actions
-import area_detail
+try:
+    import area_detail
+except ModuleNotFoundError as exc:
+    if exc.name != "area_detail":
+        raise
+    area_detail = None
+import workforce
 import server_metrics
 import cost_engine
 import summary_data
@@ -192,11 +198,14 @@ def api_feed():
         return jsonify({"error": str(e)}), 500
 
 
+app.register_blueprint(workforce.routes(authed))
+
+
 @app.route("/monitor")
 def monitor():
     if not authed():
         return redirect(url_for("login"))
-    return render_template("monitor.html", owner=OWNER_EMAIL)
+    return render_template("monitor.html" if request.args.get("view") == "network" else "workforce.html", owner=OWNER_EMAIL), 200, {"Cache-Control":"private, no-store"}
 
 
 @app.route("/api/monitor")
@@ -244,6 +253,8 @@ def api_blocker_action(action):
 def api_stats():
     if not authed():
         return jsonify({"error": "unauthorized"}), 401
+    if area_detail is None:
+        return jsonify(error="Area feed unavailable"), 503
     try:
         return jsonify(area_detail.stats_series())
     except Exception as e:
@@ -330,6 +341,8 @@ def api_summary():
 def api_area(node_id):
     if not authed():
         return jsonify({"error": "unauthorized"}), 401
+    if area_detail is None:
+        return jsonify(error="Area feed unavailable"), 503
     try:
         return jsonify(area_detail.area_summary(node_id))
     except Exception as e:
@@ -340,6 +353,8 @@ def api_area(node_id):
 def api_area_conversation(node_id):
     if not authed():
         return jsonify({"error": "unauthorized"}), 401
+    if area_detail is None:
+        return jsonify(error="Area feed unavailable"), 503
     try:
         return jsonify(area_detail.area_conversation(node_id))
     except Exception as e:
